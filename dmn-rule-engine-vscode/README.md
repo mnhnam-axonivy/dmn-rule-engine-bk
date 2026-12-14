@@ -6,6 +6,14 @@ A VS Code extension for DMN rules in Axon Ivy projects, next to the Axon Ivy Des
 | ----------- | ------------- |
 | `extension` | The extension |
 
+## The DMN file
+
+`extension/src/dmn` writes a DMN 1.5 file with one decision table, hit policy FIRST and a placeholder row:
+
+- The input data class is one input data, e.g. `invoice` of type `tInvoice`, with a column per value down through the data classes it contains: `invoice.customer.tier`. A list, or a data class met again, is one column.
+- The output data class types the result of the decision, with a column per field. A single output field is the result itself.
+- Each data class is a type with a component per field, each list a collection type: `tInvoiceLineList`. Values are texts, numbers, truth values, dates and times.
+
 ## Development
 
 The Node.js of `.nvmrc` and pnpm, in this folder: the extension is a pnpm workspace of its own, beside the Ivy projects of the repository. The layout, the scripts and the settings follow [vscode-designer](https://github.com/axonivy/vscode-designer).
@@ -20,3 +28,5 @@ The Node.js of `.nvmrc` and pnpm, in this folder: the extension is a pnpm worksp
 | `pnpm run package` | Builds for production and packages `extension/dmn-rule-engine-<version>.vsix`                                                                           |
 
 **Run Extension** in VS Code (F5), with the root of the repository open, watches the extension and starts a window with this extension and the installed Designer.
+
+`extension/src/dmn/fixtures` holds files of the generator that `RuleEngineJitTest` of `dmn-rule-engine-test` runs in the DMN engine of the connector. `dmn-generator.test.ts` writes them when they are missing and fails when the generator writes something else: delete them, or run `pnpm exec vitest run -u` in `extension`, to write them again.
