@@ -89,7 +89,9 @@ class TestProjectDmn {
   @Test
   void dmnFilesOfTheProjectAndItsRequiredProjects_areFound() {
     var files = ProjectDmnFiles.list(Project.current());
-    assertThat(files).extracting(ProjectDmnFiles.DmnFile::model).contains("discount", "invoice-approval");
+    assertThat(files).extracting(ProjectDmnFiles.DmnFile::model).contains("discount", "invoice-approval", "invoice-discount");
+    assertThat(ProjectDmnFiles.find(Project.current(), "invoice-discount").orElseThrow().project())
+        .as("a file of the required project dmn-rule-engine-demo").startsWith("dmn-rule-engine-demo");
 
     var discount = ProjectDmnFiles.load(ProjectDmnFiles.find(Project.current(), "discount").orElseThrow());
     assertThat(discount.parseError()).isNull();
