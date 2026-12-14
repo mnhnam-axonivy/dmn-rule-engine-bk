@@ -12,7 +12,12 @@ hs_err_pid*
 target/
 
 # ivy
-lib/mvn-deps/
-logs/
-src_dataClasses/
-src_wsproc/
+classes/
+src_generated/dataclass/
+
+# node: the rest is in dmn-rule-engine-vscode/.gitignore
+node_modules/
+
+# IntelliJ (the VS Code settings in .vscode/ are shared on purpose)
+.idea/
+*.iml
