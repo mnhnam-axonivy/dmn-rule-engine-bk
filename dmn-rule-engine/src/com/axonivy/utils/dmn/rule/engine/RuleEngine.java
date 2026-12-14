@@ -6,11 +6,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 
 import com.axonivy.utils.dmn.rule.engine.dmn.ProjectDmnFiles;
 import com.axonivy.utils.dmn.rule.engine.engine.DmnEngine;
 import com.axonivy.utils.dmn.rule.engine.engine.RuleEngineClient;
 import com.axonivy.utils.dmn.rule.engine.engine.internal.Engines;
+import com.axonivy.utils.dmn.rule.engine.evaluation.Evaluator;
+import com.axonivy.utils.dmn.rule.engine.evaluation.entity.EvaluateRequest;
+import com.axonivy.utils.dmn.rule.engine.evaluation.entity.EvaluateResponse;
 import com.axonivy.utils.dmn.rule.engine.version.ModelDeployer;
 import com.axonivy.utils.dmn.rule.engine.version.VersionStore;
 import com.axonivy.utils.dmn.rule.engine.version.entity.ModelVersion;
@@ -47,6 +51,24 @@ public final class RuleEngine {
   /** Overrides the engine, e.g. in tests; null restores the application's engine. */
   public static void engine(DmnEngine replacement) {
     engine = replacement;
+  }
+
+  /**
+   * Evaluates the active version.
+   * @param model the .dmn file name without extension
+   * @param decision null for all decisions
+   */
+  public static EvaluateResponse evaluate(String model, String decision, Map<String, Object> input) {
+    var request = EvaluateRequest.builder().decision(decision).input(input).build();
+    var store = VersionStore.current();
+    return Evaluator.evaluate(client(), store, store.active(model), request);
+  }
+
+  public static EvaluateResponse evaluate(String model, int version, String decision, Map<String, Object> input) {
+    var client = client();
+    var store = VersionStore.current();
+    return Evaluator.evaluate(client, store, store.version(model, version),
+        EvaluateRequest.builder().decision(decision).input(input).build());
   }
 
   /** @return newest first */
