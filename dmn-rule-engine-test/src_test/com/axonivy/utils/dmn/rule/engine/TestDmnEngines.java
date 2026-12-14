@@ -27,6 +27,7 @@ class TestDmnEngines {
   void setup() {
     MockDmnEngine.reset();
     Engines.forget();
+    TestStore.clear();
   }
 
   @AfterEach
