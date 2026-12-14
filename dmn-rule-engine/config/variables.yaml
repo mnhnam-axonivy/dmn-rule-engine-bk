@@ -1,2 +1,10 @@
 # yaml-language-server: $schema=https://json-schema.axonivy.com/14.0/config/variables.json
-Variables: {}
+Variables:
+  com:
+    axonivy:
+      utils:
+        dmn:
+          rule:
+            engine:
+              # Seconds a decision may take before the BPMN error rule:engine:timeout.
+              timeoutSeconds: "10"
