@@ -45,6 +45,13 @@ class TestRuleManagement {
   }
 
   @Test
+  void info() {
+    Map<String, Object> info = (Map<String, Object>) result(call("ruleManagementInfo()", Map.of()));
+
+    assertThat((String) info.get("editorLink")).as("the start of the DMN editor dialog").endsWith("/editRule.ivp");
+  }
+
+  @Test
   void storedModelsAndFilesOfTheProjects() {
     TestStore.store("discount", "discount", "purchaseAmount");
 
