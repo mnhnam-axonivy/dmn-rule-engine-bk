@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import com.axonivy.utils.dmn.rule.engine.engine.RuleEngineClient;
 import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineException;
 import com.axonivy.utils.dmn.rule.engine.engine.internal.Engines;
+import com.axonivy.utils.dmn.rule.engine.portal.RuleManagement;
 import com.axonivy.utils.dmn.rule.engine.test.mock.MockDmnEngine;
 import com.axonivy.utils.dmn.rule.engine.test.mock.TestStore;
 
@@ -36,11 +37,14 @@ class TestDmnEngines {
   }
 
   @Test
+  @SuppressWarnings("unchecked")
   void evaluatesWithTheInternalJitExecutor() {
     RuleEngine.engine(null);
 
     RuleEngineClient client = RuleEngine.client();
     assertThat(client.validate(DISCOUNT).valid()).as("the real engine of Apache KIE").isTrue();
+    assertThat((Map<String, Object>) RuleManagement.info().result()).as("what the Portal shows")
+        .containsEntry("engine", "INTERNAL_JIT").containsEntry("editable", true);
   }
 
   @Test
