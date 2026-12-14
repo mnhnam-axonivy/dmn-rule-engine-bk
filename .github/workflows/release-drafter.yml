@@ -3,7 +3,7 @@ name: Release Drafter
 on:
   push:
     branches:
-      - master
+      - main
       - release/*
   pull_request:
     types: [opened, reopened, synchronize]
@@ -14,4 +14,4 @@ permissions:
 
 jobs:
   release_drafter:
-    uses: axonivy-market/github-workflows/.github/workflows/release-drafter.yml@v6
+    uses: axonivy-market/github-workflows/.github/workflows/release-drafter.yml@v14

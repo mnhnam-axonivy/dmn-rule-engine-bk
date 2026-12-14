@@ -8,7 +8,7 @@
     <version>14.0.2</version>
     <relativePath></relativePath>
   </parent>
-  <groupId>com.axonivy.utils.ruleengine</groupId>
+  <groupId>com.axonivy.utils.dmn.rule.engine</groupId>
   <artifactId>dmn-rule-engine-editor</artifactId>
   <version>14.0.1-SNAPSHOT</version>
   <packaging>iar</packaging>
@@ -18,7 +18,7 @@
       <artifactId>ivy-api</artifactId>
     </dependency>
     <dependency>
-      <groupId>com.axonivy.utils.ruleengine</groupId>
+      <groupId>com.axonivy.utils.dmn.rule.engine</groupId>
       <artifactId>dmn-rule-engine</artifactId>
       <version>${project.version}</version>
       <type>iar</type>

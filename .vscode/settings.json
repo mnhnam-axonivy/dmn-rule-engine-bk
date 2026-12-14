@@ -1,18 +1,12 @@
 {
   "axonivy.engine.releaseTrain": "14",
-  "editor.insertSpaces": true,
   "eslint.workingDirectories": ["dmn-rule-engine-vscode"],
   "prettier.requireConfig": true,
   "search.exclude": {
-    "**/node_modules": true,
     "**/lib": true
   },
   "typescript.tsdk": "dmn-rule-engine-vscode/node_modules/typescript/lib",
-  "files.associations": {
-    "**/dmn-rule-engine-vscode/**/*.css": "tailwindcss"
-  },
-  "tailwindCSS.classFunctions": ["clsx", "cn", "cva"],
-  "[javascript]": {
+  "[javascript][typescript]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode",
     "editor.formatOnSave": true,
     "editor.codeActionsOnSave": {
@@ -20,39 +14,7 @@
       "source.organizeImports": "always"
     }
   },
-  "[typescript]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode",
-    "editor.formatOnSave": true,
-    "editor.codeActionsOnSave": {
-      "source.fixAll.eslint": "explicit",
-      "source.organizeImports": "always"
-    }
-  },
-  "[typescriptreact]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode",
-    "editor.formatOnSave": true,
-    "editor.codeActionsOnSave": {
-      "source.fixAll.eslint": "explicit",
-      "source.organizeImports": "always"
-    }
-  },
-  "[css]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode",
-    "editor.formatOnSave": true
-  },
-  "[tailwindcss]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode",
-    "editor.formatOnSave": true
-  },
-  "[json]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode",
-    "editor.formatOnSave": true
-  },
-  "[markdown]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode",
-    "editor.formatOnSave": true
-  },
-  "[yaml]": {
+  "[json][markdown][yaml]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode",
     "editor.formatOnSave": true
   }

@@ -1,6 +1,6 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
-  <groupId>com.axonivy.utils.ruleengine</groupId>
+  <groupId>com.axonivy.utils.dmn.rule.engine</groupId>
   <artifactId>dmn-rule-engine-modules</artifactId>
   <version>14.0.1-SNAPSHOT</version>
   <packaging>pom</packaging>
@@ -15,6 +15,11 @@
     <module>dmn-rule-engine-product</module>
     <!-- not Maven: dmn-rule-engine-vscode (pnpm) and docker-examples (Docker) -->
   </modules>
+
+  <scm>
+    <developerConnection>scm:git:https://github.com/mnhnam-axonivy/dmn-rule-engine.git</developerConnection>
+    <tag>HEAD</tag>
+  </scm>
 
   <build>
     <pluginManagement>
