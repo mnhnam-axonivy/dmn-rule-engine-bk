@@ -6,7 +6,11 @@
     "**/lib": true
   },
   "typescript.tsdk": "dmn-rule-engine-vscode/node_modules/typescript/lib",
-  "[javascript][typescript]": {
+  "files.associations": {
+    "**/dmn-rule-engine-vscode/**/*.css": "tailwindcss"
+  },
+  "tailwindCSS.classFunctions": ["clsx", "cn", "cva"],
+  "[javascript][typescript][typescriptreact]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode",
     "editor.formatOnSave": true,
     "editor.codeActionsOnSave": {
@@ -14,7 +18,7 @@
       "source.organizeImports": "always"
     }
   },
-  "[json][markdown][yaml]": {
+  "[css][tailwindcss][json][markdown][yaml]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode",
     "editor.formatOnSave": true
   }

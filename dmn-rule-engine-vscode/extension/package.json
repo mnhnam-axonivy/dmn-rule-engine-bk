@@ -26,6 +26,30 @@
   "activationEvents": [
     "onCustomEditor:ivy.glspDiagram"
   ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "dmnRuleEngine.newDmnRule",
+        "title": "%command.newDmnRule%",
+        "category": "%category.axonIvy%"
+      }
+    ],
+    "menus": {
+      "explorer.ivy.new": [
+        {
+          "command": "dmnRuleEngine.newDmnRule",
+          "when": "ivy:hasIvyProjects",
+          "group": "3@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "dmnRuleEngine.newDmnRule",
+          "when": "ivy:hasIvyProjects"
+        }
+      ]
+    }
+  },
   "scripts": {
     "build": "node esbuild.mts",
     "build:production": "node esbuild.mts --production",
@@ -37,7 +61,11 @@
     "watch": "node esbuild.mts --watch"
   },
   "dependencies": {
+    "dom-serializer": "3.1.1",
+    "domhandler": "6.0.1",
     "fast-xml-parser": "5.12.0",
+    "htmlparser2": "12.0.0",
+    "vscode-messenger": "0.4.5",
     "vscode-messenger-common": "0.4.5"
   },
   "devDependencies": {
