@@ -88,6 +88,12 @@ class TestMapping {
         .isEqualTo("2026-03-01T12:00:00");
 
     var address = structure("tAddress", "city", value(DmnType.STRING));
+    var customer = structure("tCustomer", "name", value(DmnType.STRING), "birthday", value(DmnType.DATE),
+        "tags", new MappedType.ListOf(value(DmnType.STRING)), "address", address);
+    assertThat(ValueConverter.toJson(TestBusinessRuleTask.sampleData().getCustomer(), customer))
+        .as("the components the structure declares, from the fields of the same names; no segment, no age")
+        .isEqualTo(Map.of("name", "Jane Doe", "birthday", "1985-03-07", "tags", List.of("vip", "newsletter"),
+            "address", Map.of("city", "Zug")));
     assertThat(ValueConverter.toJson(List.of(new Address()), new MappedType.ListOf(address)))
         .as("a field that is not set is null").isEqualTo(List.of(nullValued("city")));
 
