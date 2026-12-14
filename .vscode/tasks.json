@@ -10,10 +10,18 @@
       "problemMatcher": []
     },
     {
+      "label": "build webviews",
+      "type": "shell",
+      "command": "pnpm run --filter \"@axonivy/vscode-webview-*\" build",
+      "options": { "cwd": "${workspaceFolder}/dmn-rule-engine-vscode" },
+      "problemMatcher": []
+    },
+    {
       "label": "watch extension",
       "type": "shell",
       "command": "pnpm run --filter dmn-rule-engine watch",
       "options": { "cwd": "${workspaceFolder}/dmn-rule-engine-vscode" },
+      "dependsOn": "build webviews",
       "isBackground": true,
       "problemMatcher": {
         "base": "$tsc-watch",
