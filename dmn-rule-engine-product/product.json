@@ -1,0 +1,5 @@
+{
+  "$schema": "https://json-schema.axonivy.com/market/14.0.0/product.json",
+  "minimumIvyVersion": "14.0.0",
+  "installers": []
+}
