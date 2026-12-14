@@ -1,9 +1,12 @@
 name: Dev-Build
 
+# the Ivy projects against the nightly build of the Axon Ivy Engine, with the shared build of the Axon Ivy Market
+
 on:
   push:
+    branches: [main]
   schedule:
-    - cron:  '21 21 * * *'
+    - cron: '21 21 * * *'
   workflow_dispatch:
 
 permissions:
@@ -13,4 +16,4 @@ permissions:
 
 jobs:
   build:
-    uses: axonivy-market/github-workflows/.github/workflows/dev.yml@v6
+    uses: axonivy-market/github-workflows/.github/workflows/dev.yml@v14

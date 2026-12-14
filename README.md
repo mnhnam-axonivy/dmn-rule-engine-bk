@@ -22,5 +22,7 @@ creates the rules from the data classes of a project.
 | `mvn verify` | Java 25 and Maven: the Ivy projects, built with the project-build-plugin, which runs the tests in an Ivy engine. |
 | `pnpm run check` in `dmn-rule-engine-vscode` | The VS Code extension, with Node.js 24 and pnpm: type check, lint, format check, tests and the check of the texts. `pnpm run package` builds its `.vsix`. |
 
-CI: `.github/workflows/ci.yml` builds the Ivy projects with the shared build of the Axon Ivy Market,
-and `.github/workflows/vscode.yml` checks and packages the extension when `dmn-rule-engine-vscode` changes.
+CI: `.github/workflows/ci.yml` builds the Ivy projects with the shared build of the Axon Ivy Market, for pull
+requests, on main and every night, and `.github/workflows/dev.yml` builds them against the nightly build of
+the Axon Ivy Engine. `.github/workflows/vscode.yml` checks and packages the extension when
+`dmn-rule-engine-vscode` changes. The release workflows are the shared ones of the Axon Ivy Market.
