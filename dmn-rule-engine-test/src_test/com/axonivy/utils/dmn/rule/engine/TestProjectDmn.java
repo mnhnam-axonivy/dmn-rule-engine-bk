@@ -4,9 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import java.io.IOException;
+import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,16 +21,65 @@ import com.axonivy.utils.dmn.rule.engine.dmn.ProjectDmnFiles;
 import com.axonivy.utils.dmn.rule.engine.dmn.UnsupportedTypes;
 import com.axonivy.utils.dmn.rule.engine.dmn.internal.DmnHash;
 import com.axonivy.utils.dmn.rule.engine.dmn.internal.ProjectRoot;
+import com.axonivy.utils.dmn.rule.engine.program.internal.Conf;
+import com.axonivy.utils.dmn.rule.engine.program.internal.RuleTaskEditor;
 import com.axonivy.utils.dmn.rule.engine.test.mock.TestStore;
 
 import ch.ivyteam.ivy.application.project.Project;
 import ch.ivyteam.ivy.environment.IvyTest;
+import ch.ivyteam.ivy.process.program.ui.ProgramUiBuilder;
+import ch.ivyteam.ivy.process.program.ui.ProgramWidget;
+import ch.ivyteam.ivy.process.program.ui.select.SelectItem;
 
 /**
  * The .dmn files of a project: what they offer and how the inscription mask lists and maps them.
  */
 @IvyTest
 class TestProjectDmn {
+
+  /** Records what the element builds as inscription mask. */
+  static class RecordingUi {
+
+    final List<String> groups = new ArrayList<>();
+    final List<String> fields = new ArrayList<>();
+    final List<String> labels = new ArrayList<>();
+    final Map<String, String> fieldLabels = new LinkedHashMap<>();
+    final Map<String, Class<?>> fieldTypes = new LinkedHashMap<>();
+    final Map<String, List<SelectItem>> selects = new LinkedHashMap<>();
+
+    ProgramUiBuilder ui() {
+      return (ProgramUiBuilder) Proxy.newProxyInstance(getClass().getClassLoader(),
+          new Class<?>[] {ProgramUiBuilder.class}, (proxy, method, args) -> {
+            String key = String.valueOf(args[0]);
+            switch (method.getName()) {
+              case "group" -> groups.add(key);
+              case "label" -> labels.add(key);
+              default -> fields.add(key);
+            }
+            return builder(method.getReturnType(), key);
+          });
+    }
+
+    @SuppressWarnings("unchecked")
+    private Object builder(Class<?> type, String key) {
+      return Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {type}, (proxy, method, args) -> {
+        if (method.getName().equals("create")) {
+          return Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {ProgramWidget.class},
+              (widget, call, params) -> null);
+        }
+        if (method.getName().equals("items") && args != null) {
+          selects.put(key, (List<SelectItem>) args[0]);
+        }
+        if (method.getName().equals("label") && args != null) {
+          fieldLabels.put(key, (String) args[0]);
+        }
+        if (method.getName().equals("requireType") && args != null) {
+          fieldTypes.put(key, (Class<?>) args[0]);
+        }
+        return method.getReturnType().isInstance(proxy) ? proxy : null;
+      });
+    }
+  }
 
   @BeforeEach
   public void refresh() {
@@ -190,5 +243,34 @@ class TestProjectDmn {
     assertThat(FieldChanges.between(project, DmnModelInfo.parse(file.replace("  <decision ", "  " + unneeded + "\n  <decision "))))
         .as("a Business Rule Task with all decisions of the model maps every input of the model")
         .containsExactly("the model has the new input 'region', which no decision needs");
+  }
+
+  @Test
+  void inscriptionMask_listsTheDecisions() {
+    var ui = new RecordingUi();
+    new BusinessRuleTask().editor(ui.ui());
+
+    assertThat(ui.groups).as("the decision: the objects of its inputs and results are chosen in the DMN Rules view")
+        .containsExactly(RuleTaskEditor.DECISION_GROUP);
+    assertThat(ui.labels).containsExactly(RuleTaskEditor.RULE_MAPPING_BUTTON, RuleTaskEditor.DECISION_HELP);
+    assertThat(ui.fields.get(0)).isEqualTo(Conf.DECISION);
+    var decisions = ui.selects.get(Conf.DECISION);
+    assertThat(decisions).extracting(SelectItem::id).contains(
+        "discount#discount",
+        "invoice-approval#riskLevel", "invoice-approval#approval", "invoice-approval#dueDate",
+        "invoice-approval");
+    assertThat(decisions).extracting(SelectItem::label).as("files are created with New DMN Rule in the menu of the project")
+        .doesNotContain("New DMN...");
+    var discount = decisions.stream().filter(item -> item.id().equals("discount#discount")).findFirst().orElseThrow();
+    assertThat(discount.label()).isEqualTo("discount › discount");
+    assertThat(discount.description())
+        .as("the inputs and outputs of the decision, with their types")
+        .contains("in: purchaseAmount (number), type (string), country (string) · out: discount (number)")
+        .doesNotContain(RuleTaskEditor.NOT_SUPPORTED);
+    assertThat(decisions).filteredOn(item -> item.description().contains(RuleTaskEditor.NOT_SUPPORTED))
+        .as("a choice with a duration says that it is not supported").extracting(SelectItem::id)
+        .contains("invoice-approval#dueDate", "invoice-approval").doesNotContain("invoice-approval#riskLevel");
+
+    assertThat(ui.fields).as("the same field for every decision").containsExactly(Conf.DECISION);
   }
 }
