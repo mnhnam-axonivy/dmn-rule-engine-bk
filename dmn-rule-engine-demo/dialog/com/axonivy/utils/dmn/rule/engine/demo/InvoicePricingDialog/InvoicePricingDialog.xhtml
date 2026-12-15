@@ -6,28 +6,29 @@
     <ui:define name="content">
       <h:form id="form">
 
-        <header class="ip-header">
+        <header class="flex flex-wrap justify-content-between align-items-start row-gap-3 column-gap-5 mb-3">
           <div>
-            <h1 class="ip-title">Invoice discount</h1>
+            <h1 class="mt-0 mb-1 text-3xl font-semibold">Invoice discount</h1>
             <p:outputLabel value="Change the customer tier, a quantity or a category, then click Apply rules. The rules give a discount for the customer tier and the order amount, and a special discount for what is bought." />
           </div>
-          <div class="ip-version">
-            <span class="ip-muted">Decided by</span>
+          <div class="flex flex-column gap-1 py-2 px-3 border-1 surface-border border-round-lg">
+            <span class="text-color-secondary">Decided by</span>
             <strong>invoice-discount<h:outputText value=" · version #{data.ruleVersion}"
                 rendered="#{data.ruleVersion gt 0}" /></strong>
           </div>
         </header>
 
         <p:messages id="messages" closable="true" />
-        <h:panelGroup id="error" layout="block" styleClass="ip-error" rendered="#{not empty data.errorMessage}">
+        <h:panelGroup id="error" layout="block" styleClass="mb-3 p-3 border-left-3 border-red-600 surface-ground border-round"
+          rendered="#{not empty data.errorMessage}">
           <strong>The rules could not decide</strong> <code>#{data.errorCode}</code>
           <div>#{data.errorMessage}</div>
         </h:panelGroup>
 
-        <section class="card ip-card">
-          <div class="ip-card-head">
-            <h2>Invoice</h2>
-            <span class="ip-muted">The rules read the customer tier, the order amount and the lines.</span>
+        <section class="card mb-3">
+          <div class="flex flex-wrap align-items-baseline row-gap-1 column-gap-3 mb-3">
+            <h2 class="m-0 text-lg font-semibold">Invoice</h2>
+            <span class="text-color-secondary">The rules read the customer tier, the order amount and the lines.</span>
           </div>
           <div class="formgrid grid">
             <div class="field col-12 md:col-4">
@@ -50,11 +51,11 @@
           </div>
 
           <p:dataTable id="lines" value="#{data.invoice.lines}" var="line" rowIndexVar="row" styleClass="ip-lines">
-            <p:column headerText="#" styleClass="ip-col-no">#{row + 1}</p:column>
+            <p:column headerText="#" styleClass="w-3rem text-center">#{row + 1}</p:column>
             <p:column headerText="Product">
               <p:inputText id="product" value="#{line.product}" styleClass="w-full" />
             </p:column>
-            <p:column headerText="Category" styleClass="ip-col-category">
+            <p:column headerText="Category" styleClass="w-11rem">
               <p:selectOneMenu id="category" value="#{line.category}" styleClass="w-full">
                 <f:selectItem itemValue="Hardware" itemLabel="Hardware" />
                 <f:selectItem itemValue="Accessories" itemLabel="Accessories" />
@@ -62,20 +63,20 @@
                 <f:selectItem itemValue="Services" itemLabel="Services" />
               </p:selectOneMenu>
             </p:column>
-            <p:column headerText="Qty" styleClass="ip-col-qty">
+            <p:column headerText="Qty" styleClass="w-7rem">
               <p:inputNumber id="quantity" value="#{line.quantity}" decimalPlaces="0" minValue="0" maxValue="100000"
-                required="true" requiredMessage="Line #{row + 1}: enter a quantity" inputStyleClass="w-full ip-num" />
+                required="true" requiredMessage="Line #{row + 1}: enter a quantity" inputStyleClass="w-full text-right ip-num" />
             </p:column>
-            <p:column headerText="Unit price" styleClass="ip-col-price">
+            <p:column headerText="Unit price" styleClass="w-9rem">
               <p:inputNumber id="unitPrice" value="#{line.unitPrice}" decimalPlaces="2" minValue="0"
-                required="true" requiredMessage="Line #{row + 1}: enter a unit price" inputStyleClass="w-full ip-num" />
+                required="true" requiredMessage="Line #{row + 1}: enter a unit price" inputStyleClass="w-full text-right ip-num" />
             </p:column>
-            <p:column headerText="Amount" styleClass="ip-col-result">
-              <h:outputText styleClass="ip-num" value="#{line.amount}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2" /></h:outputText>
+            <p:column headerText="Amount" styleClass="w-9rem text-right surface-ground">
+              <h:outputText styleClass="white-space-nowrap ip-num" value="#{line.amount}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2" /></h:outputText>
             </p:column>
           </p:dataTable>
 
-          <div class="ip-actions">
+          <div class="flex flex-wrap align-items-center gap-2 mt-3">
             <p:commandButton id="apply" value="Apply rules" icon="pi pi-play" actionListener="#{logic.apply}" update="@form" />
             <p:commandButton id="reset" value="Reset the sample" icon="pi pi-refresh" actionListener="#{logic.reset}"
               process="@this" update="@form" styleClass="ui-button-secondary ui-button-outlined" />
@@ -84,23 +85,23 @@
 
         <div class="grid">
           <h:panelGroup layout="block" styleClass="col-12 lg:col-4" rendered="#{empty data.errorMessage}">
-            <section class="card ip-card ip-fill">
-              <div class="ip-card-head">
-                <h2>Result</h2>
+            <section class="card h-full mb-0">
+              <div class="flex flex-wrap align-items-baseline row-gap-1 column-gap-3 mb-3">
+                <h2 class="m-0 text-lg font-semibold">Result</h2>
               </div>
-              <div class="ip-row"><span>Order amount</span>
-                <h:outputText id="orderAmount" styleClass="ip-num" value="#{data.invoice.orderAmount}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2" /></h:outputText></div>
-              <div class="ip-row"><span>Discount
+              <div class="flex justify-content-between gap-3 py-2 border-bottom-1 surface-border"><span>Order amount</span>
+                <h:outputText id="orderAmount" styleClass="text-right white-space-nowrap ip-num" value="#{data.invoice.orderAmount}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2" /></h:outputText></div>
+              <div class="flex justify-content-between gap-3 py-2 border-bottom-1 surface-border"><span>Discount
                   <h:outputText id="discountPercent" value="#{data.invoice.discountPercent}"><f:convertNumber maxFractionDigits="2" /></h:outputText> %
-                  <span id="discountReason" class="ip-reason">#{data.invoice.discountReason}</span></span>
-                <span class="ip-num">−<h:outputText id="discountAmount" value="#{data.invoice.discountAmount}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2" /></h:outputText></span></div>
-              <div class="ip-row"><span>Special discount
+                  <span id="discountReason" class="block text-sm text-color-secondary line-height-2">#{data.invoice.discountReason}</span></span>
+                <span class="text-right white-space-nowrap ip-num">−<h:outputText id="discountAmount" value="#{data.invoice.discountAmount}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2" /></h:outputText></span></div>
+              <div class="flex justify-content-between gap-3 py-2 border-bottom-1 surface-border"><span>Special discount
                   <h:outputText id="specialDiscountPercent" value="#{data.invoice.specialDiscountPercent}"><f:convertNumber maxFractionDigits="2" /></h:outputText> %
-                  <span id="specialDiscountReason" class="ip-reason">#{data.invoice.specialDiscountReason}</span></span>
-                <span class="ip-num">−<h:outputText id="specialDiscountAmount" value="#{data.invoice.specialDiscountAmount}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2" /></h:outputText></span></div>
-              <div class="ip-row ip-total"><span>Total CHF</span>
-                <h:outputText id="total" styleClass="ip-num" value="#{data.invoice.total}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2" /></h:outputText></div>
-              <h:panelGroup id="delta" layout="block" styleClass="ip-delta"
+                  <span id="specialDiscountReason" class="block text-sm text-color-secondary line-height-2">#{data.invoice.specialDiscountReason}</span></span>
+                <span class="text-right white-space-nowrap ip-num">−<h:outputText id="specialDiscountAmount" value="#{data.invoice.specialDiscountAmount}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2" /></h:outputText></span></div>
+              <div class="flex justify-content-between gap-3 pt-3 pb-2 text-lg font-bold"><span>Total CHF</span>
+                <h:outputText id="total" styleClass="text-right white-space-nowrap ip-num" value="#{data.invoice.total}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2" /></h:outputText></div>
+              <h:panelGroup id="delta" layout="block" styleClass="mt-2 text-sm text-color-secondary"
                 rendered="#{not empty data.previousTotal and (data.previousTotal gt data.invoice.total or data.previousTotal lt data.invoice.total)}">
                 Before this Apply:
                 <h:outputText value="#{data.previousTotal}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2" /></h:outputText>,
@@ -110,46 +111,49 @@
           </h:panelGroup>
 
           <h:panelGroup layout="block" styleClass="col-12 #{empty data.errorMessage ? 'lg:col-8' : ''}" rendered="#{not empty data.tables}">
-            <section class="card ip-card ip-fill">
-              <div class="ip-card-head">
-                <h2>The rules</h2>
+            <section class="card h-full mb-0">
+              <div class="flex flex-wrap align-items-baseline row-gap-1 column-gap-3 mb-3">
+                <h2 class="m-0 text-lg font-semibold">The rules</h2>
               </div>
-              <p class="ip-muted">
+              <p class="text-color-secondary">
                 <h:outputText value="Version #{data.ruleVersion} on the decision runtime." rendered="#{data.ruleVersion gt 0}" />
                 <h:outputText value="The file dmn/invoice-discount.dmn of the project." rendered="#{not (data.ruleVersion gt 0)}" />
                 The rules are read from top to bottom: the first one that matches decides. A column can compute its value
                 from the lines of the invoice, in FEEL.</p>
-              <ui:repeat value="#{data.tables}" var="table">
-                <div class="ip-rule-table">
-                  <div class="ip-card-head">
-                    <h3>#{table.decision}</h3>
-                    <span class="ip-tag">hit policy #{table.hitPolicy}</span>
-                  </div>
-                  <div class="ip-scroll">
-                    <table class="ip-dmn">
-                      <thead>
-                        <tr>
-                          <th class="ip-dmn-no" title="hit policy #{table.hitPolicy}">#{table.hitPolicy.substring(0, 1)}</th>
-                          <ui:repeat value="#{table.inputs}" var="input" varStatus="column">
-                            <th class="ip-dmn-in">#{input}<h:panelGroup styleClass="ip-feel" rendered="#{table.inputExpressions[column.index] ne input}"><code>#{table.inputExpressions[column.index]}</code></h:panelGroup></th>
-                          </ui:repeat>
-                          <ui:repeat value="#{table.outputs}" var="output" varStatus="status"><th class="ip-dmn-out #{status.first ? 'ip-dmn-split' : ''}">#{output}</th></ui:repeat>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <ui:repeat value="#{table.rules}" var="rule">
-                          <tr class="#{rule.matched ? 'ip-dmn-matched' : ''}">
-                            <td class="ip-dmn-no">#{rule.number}</td>
-                            <ui:repeat value="#{rule.inputs}" var="cell"><td><code>#{cell}</code></td></ui:repeat>
-                            <ui:repeat value="#{rule.outputs}" var="cell" varStatus="status"><td class="#{status.first ? 'ip-dmn-split' : ''}"><code>#{cell}</code></td></ui:repeat>
+              <div class="flex flex-column gap-4">
+                <ui:repeat value="#{data.tables}" var="table">
+                  <div>
+                    <div class="flex flex-wrap align-items-baseline row-gap-1 column-gap-3 mb-3">
+                      <h3 class="m-0 text-base font-semibold">#{table.decision}</h3>
+                      <span class="text-xs px-2 py-1 border-1 surface-border border-round-3xl surface-ground text-color-secondary">hit policy #{table.hitPolicy}</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                      <table class="ip-dmn w-full">
+                        <thead>
+                          <tr>
+                            <th class="w-3rem px-2 py-1 border-1 surface-border text-center text-sm font-semibold text-color-secondary white-space-nowrap"
+                              title="hit policy #{table.hitPolicy}">#{table.hitPolicy.substring(0, 1)}</th>
+                            <ui:repeat value="#{table.inputs}" var="input" varStatus="column">
+                              <th class="px-2 py-1 border-1 surface-border text-left text-sm font-semibold white-space-nowrap surface-ground">#{input}<h:panelGroup styleClass="block font-normal text-color-secondary" rendered="#{table.inputExpressions[column.index] ne input}"><code class="text-xs">#{table.inputExpressions[column.index]}</code></h:panelGroup></th>
+                            </ui:repeat>
+                            <ui:repeat value="#{table.outputs}" var="output" varStatus="status"><th class="px-2 py-1 border-1 surface-border text-left text-sm font-semibold white-space-nowrap surface-ground text-primary #{status.first ? 'ip-dmn-split' : ''}">#{output}</th></ui:repeat>
                           </tr>
-                        </ui:repeat>
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          <ui:repeat value="#{table.rules}" var="rule">
+                            <tr class="#{rule.matched ? 'ip-dmn-matched' : ''}">
+                              <td class="px-2 py-1 border-1 surface-border text-center white-space-nowrap #{rule.matched ? 'text-color font-semibold' : 'text-color-secondary'}">#{rule.number}</td>
+                              <ui:repeat value="#{rule.inputs}" var="cell"><td class="px-2 py-1 border-1 surface-border white-space-nowrap"><code>#{cell}</code></td></ui:repeat>
+                              <ui:repeat value="#{rule.outputs}" var="cell" varStatus="status"><td class="px-2 py-1 border-1 surface-border white-space-nowrap #{status.first ? 'ip-dmn-split' : ''}"><code>#{cell}</code></td></ui:repeat>
+                            </tr>
+                          </ui:repeat>
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
-                </div>
-              </ui:repeat>
-              <p class="ip-muted ip-try">Try: Gold as customer tier, with its 3 accessory lines: 1 % more · change a line to
+                </ui:repeat>
+              </div>
+              <p class="mt-3 mb-0 line-height-3 text-color-secondary">Try: Gold as customer tier, with its 3 accessory lines: 1 % more · change a line to
                 another category, for fewer accessory lines or categories · 5 laptops, for an order of 10,000 or more.
                 A rule owner changes these rules in the Portal, under Admin Settings › Rule Management: the next Apply rules
                 uses the new version, without a deployment.</p>
