@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -14,6 +14,7 @@ import java.util.stream.Stream;
 
 import com.axonivy.utils.dmn.rule.engine.dmn.internal.DmnHash;
 import com.axonivy.utils.dmn.rule.engine.dmn.internal.ProjectRoot;
+import com.axonivy.utils.dmn.rule.engine.utils.FileCache;
 
 import ch.ivyteam.ivy.application.app.Application;
 import ch.ivyteam.ivy.application.project.Project;
@@ -55,10 +56,8 @@ public final class ProjectDmnFiles {
 
   private record Listing(long loadedAt, List<DmnFile> files) {}
 
-  private record CachedContent(long lastModified, long size, LoadedDmn loaded) {}
-
   private static final Map<Long, Listing> LISTINGS = new ConcurrentHashMap<>();
-  private static final Map<Path, CachedContent> CONTENTS = new ConcurrentHashMap<>();
+  private static final FileCache<LoadedDmn> CONTENTS = new FileCache<>();
 
   private ProjectDmnFiles() {}
 
@@ -71,12 +70,7 @@ public final class ProjectDmnFiles {
     if (cached != null && System.currentTimeMillis() - cached.loadedAt() < LISTING_TTL_MILLIS) {
       return cached.files();
     }
-    var files = new ArrayList<DmnFile>();
-    Stream.concat(Stream.of(project), project.allRequiredProjects())
-        .forEach(source -> filesOf(source).stream()
-            .filter(file -> files.stream().noneMatch(known -> known.model().equals(file.model())))
-            .forEach(files::add));
-    var listing = List.copyOf(files);
+    var listing = firstOfEachModel(Stream.concat(Stream.of(project), project.allRequiredProjects()));
     LISTINGS.put(project.id(), new Listing(System.currentTimeMillis(), listing));
     return listing;
   }
@@ -85,28 +79,16 @@ public final class ProjectDmnFiles {
     return list(project).stream().filter(file -> file.model().equals(model)).findFirst();
   }
 
-  /** Falls back to any project of the application: the Portal calls without a rule project. */
-  public static Optional<DmnFile> findInApplication(String model) {
-    Optional<DmnFile> own = find(currentProject(), model);
-    if (own.isPresent()) {
-      return own;
-    }
-    try {
-      return Application.current().projects().all()
-          .flatMap(project -> filesOf(project).stream())
-          .filter(file -> file.model().equals(model))
-          .findFirst();
-    } catch (RuntimeException ex) {
-      return Optional.empty();
-    }
+  /** Of every project of the application. */
+  public static List<DmnFile> listOfApplication() {
+    return firstOfEachModel(Application.current().projects().all());
   }
 
-  private static Project currentProject() {
-    try {
-      return Project.current();
-    } catch (RuntimeException ex) {
-      return null;
-    }
+  /** The first project with a model wins. */
+  private static List<DmnFile> firstOfEachModel(Stream<? extends Project> projects) {
+    var files = new LinkedHashMap<String, DmnFile>();
+    projects.flatMap(project -> filesOf(project).stream()).forEach(file -> files.putIfAbsent(file.model(), file));
+    return List.copyOf(files.values());
   }
 
   public static void refresh() {
@@ -135,16 +117,7 @@ public final class ProjectDmnFiles {
 
   public static LoadedDmn load(DmnFile file) {
     try {
-      long lastModified = Files.getLastModifiedTime(file.path()).toMillis();
-      long size = Files.size(file.path());
-      var cached = CONTENTS.get(file.path());
-      if (cached != null && cached.lastModified() == lastModified && cached.size() == size) {
-        return cached.loaded();
-      }
-      String content = Files.readString(file.path(), StandardCharsets.UTF_8);
-      var loaded = parsed(file, content);
-      CONTENTS.put(file.path(), new CachedContent(lastModified, size, loaded));
-      return loaded;
+      return CONTENTS.get(file.path(), path -> parsed(file, Files.readString(path, StandardCharsets.UTF_8)));
     } catch (IOException ex) {
       throw new IllegalStateException(Errors.UNREADABLE.formatted(file.path()), ex);
     }

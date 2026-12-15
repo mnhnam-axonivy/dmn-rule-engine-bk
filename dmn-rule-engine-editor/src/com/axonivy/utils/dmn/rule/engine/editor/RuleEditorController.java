@@ -9,6 +9,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import com.axonivy.utils.dmn.rule.engine.portal.RuleManagement;
 import com.axonivy.utils.dmn.rule.engine.portal.RuleManagementAnswer;
+import com.axonivy.utils.dmn.rule.engine.portal.RuleManagementAnswer.Keys;
 import com.axonivy.utils.dmn.rule.engine.version.VersionStore;
 import com.axonivy.utils.dmn.rule.engine.version.entity.VersionStatus;
 
@@ -49,9 +50,9 @@ public class RuleEditorController implements Serializable {
       return editor;
     }
     Map<?, ?> content = (Map<?, ?>) answer.result();
-    editor.dmn = (String) content.get("dmn");
-    editor.project = (String) content.get("project");
-    editor.at(content.get("version") instanceof Number number ? number.intValue() : null);
+    editor.dmn = (String) content.get(Keys.DMN);
+    editor.project = (String) content.get(Keys.PROJECT);
+    editor.at(content.get(Keys.VERSION) instanceof Number number ? number.intValue() : null);
     return editor;
   }
 
@@ -63,13 +64,13 @@ public class RuleEditorController implements Serializable {
       return;
     }
     Map<?, ?> validation = (Map<?, ?>) answer.result();
-    if (Boolean.TRUE.equals(validation.get("valid"))) {
+    if (Boolean.TRUE.equals(validation.get(Keys.VALID))) {
       notice("info", cms("Messages/Valid", model));
     }
     else {
       notice("error", cms("Messages/Invalid", model));
     }
-    findings(validation.get("messages"));
+    findings(validation.get(Keys.MESSAGES));
   }
 
   public void save(boolean activate) {
@@ -80,13 +81,13 @@ public class RuleEditorController implements Serializable {
       return;
     }
     Map<?, ?> stored = (Map<?, ?>) answer.result();
-    int number = ((Number) stored.get("version")).intValue();
+    int number = ((Number) stored.get(Keys.VERSION)).intValue();
     project = null;
     at(number);
     // a version that changes fields stays a draft
-    List<?> changes = stored.get("fieldChanges") instanceof List<?> list ? list : List.of();
+    List<?> changes = stored.get(Keys.FIELD_CHANGES) instanceof List<?> list ? list : List.of();
     boolean notLive = activate && !changes.isEmpty();
-    String key = Boolean.FALSE.equals(stored.get("created")) ? "Messages/Unchanged"
+    String key = Boolean.FALSE.equals(stored.get(Keys.CREATED)) ? "Messages/Unchanged"
         : notLive ? "Messages/NotLive"
         : VersionStatus.ACTIVE.name().equals(status) ? "Messages/SavedActive" : "Messages/SavedDraft";
     notice(notLive ? "warn" : "info", cms(key, model, number));
@@ -119,8 +120,8 @@ public class RuleEditorController implements Serializable {
 
   private void problem(Object error) {
     Map<?, ?> map = (Map<?, ?>) error;
-    notice("error", String.valueOf(map.get("message")));
-    findings(map.get("details"));
+    notice("error", String.valueOf(map.get(Keys.MESSAGE)));
+    findings(map.get(Keys.DETAILS));
   }
 
   private void findings(Object messages) {

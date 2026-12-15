@@ -20,9 +20,6 @@ final class NameMapping {
         + "each input, e.g. in.%s, or choose the objects in the DMN Rules view of the Business Rule Task '%s'.";
   }
 
-  /** The type of an input that the model does not declare. */
-  private static final MappedType NO_TYPE = new MappedType.Other(null);
-
   private NameMapping() {}
 
   /**
@@ -38,7 +35,7 @@ final class NameMapping {
       if (field.isEmpty()) {
         unmapped.add(name);
       } else {
-        input.put(name, data.json(field.get().expression(), types.getOrDefault(name, NO_TYPE)));
+        input.put(name, data.json(field.get().expression(), types.getOrDefault(name, MappedType.NO_TYPE)));
       }
     }
     if (!unmapped.isEmpty()) {

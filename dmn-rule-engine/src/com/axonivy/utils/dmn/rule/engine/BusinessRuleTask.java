@@ -19,6 +19,9 @@ import ch.ivyteam.ivy.process.program.ui.ProgramUiBuilder;
 /** Business Rule Task: evaluates a DMN decision with the process data chosen in its mapping. */
 public class BusinessRuleTask implements ProgramExecutor, ProgramEditorUi, ProgramIconDecorator {
 
+  /** Case custom field with the version that decided: this prefix and the name of the model. */
+  public static final String VERSION_FIELD_PREFIX = "ruleVersion_";
+
   private interface Logs {
     String REGISTERED_LATER = "Rule engine: models are registered with the first evaluation: %s";
   }

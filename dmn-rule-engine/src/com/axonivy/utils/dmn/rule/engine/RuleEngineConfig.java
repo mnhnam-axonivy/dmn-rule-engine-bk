@@ -11,11 +11,11 @@ public record RuleEngineConfig(Duration timeout) {
     String TIMEOUT_SECONDS = "com.axonivy.utils.dmn.rule.engine.timeoutSeconds";
   }
 
-  private static final double DEFAULT_TIMEOUT_SECONDS = 10;
+  public static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(10);
 
   public static RuleEngineConfig fromVariables() {
-    double timeoutSeconds = IvyVar.decimal(Var.TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS);
-    return new RuleEngineConfig(seconds(timeoutSeconds <= 0 ? DEFAULT_TIMEOUT_SECONDS : timeoutSeconds));
+    double timeoutSeconds = IvyVar.decimal(Var.TIMEOUT_SECONDS, DEFAULT_TIMEOUT.toSeconds());
+    return new RuleEngineConfig(timeoutSeconds <= 0 ? DEFAULT_TIMEOUT : seconds(timeoutSeconds));
   }
 
   public static Duration seconds(Number seconds) {

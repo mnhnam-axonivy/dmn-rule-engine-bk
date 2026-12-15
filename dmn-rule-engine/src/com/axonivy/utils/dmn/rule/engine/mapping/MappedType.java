@@ -8,6 +8,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.axonivy.utils.dmn.rule.engine.utils.FieldPathUtils;
+
 /**
  * The type of an input or a result of a model as the connector maps it: a value of a {@link DmnType}, a structure of
  * components, a list, or another type, which is not supported. The parser of a .dmn file builds it from the item
@@ -21,6 +23,8 @@ public sealed interface MappedType permits MappedType.Value, MappedType.Structur
   String LIST_OF = "list of ";
   /** The label of the elements of a list whose type is not declared. */
   String ANY = "Any";
+  /** A type the model does not declare. */
+  MappedType NO_TYPE = new Other(null);
 
   /**
    * @return the type for a reader: <code>string</code>, <code>date</code>, <code>structure</code>,
@@ -67,15 +71,15 @@ public sealed interface MappedType permits MappedType.Value, MappedType.Structur
     return switch (type) {
       case Value _ -> Optional.empty();
       case Other other -> Optional.of((other.name() == null ? "has no type" : "has the type " + other.name())
-          + (path.isEmpty() ? "" : " in '" + path + "'"));
+          + FieldPathUtils.at(path));
       case ListOf list -> unsupportedIn(list.element(), path, visited);
       case Structure structure -> {
         if (!visited.add(structure)) {
           yield Optional.empty();
         }
         yield structure.components().entrySet().stream()
-            .map(component -> unsupportedIn(component.getValue(),
-                path.isEmpty() ? component.getKey() : path + "." + component.getKey(), visited))
+            .map(component -> unsupportedIn(component.getValue(), FieldPathUtils.join(path, component.getKey()),
+                visited))
             .flatMap(Optional::stream)
             .findFirst();
       }

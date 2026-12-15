@@ -10,6 +10,8 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.axonivy.utils.dmn.rule.engine.mapping.internal.BeanProperties;
+import com.axonivy.utils.dmn.rule.engine.utils.FieldPathUtils;
+import com.axonivy.utils.dmn.rule.engine.utils.TypeUtils;
 
 /**
  * How the type of a process data field fits a structure of a model, or a list. An error for a component the field
@@ -50,8 +52,8 @@ public record StructureFit(List<String> errors, List<String> warnings) {
   }
 
   private void structure(MappedType.Structure structure, Type field, String path, Set<List<Object>> visited) {
-    Class<?> raw = ValueConverter.rawType(field);
-    if (!ValueConverter.isDataClass(raw)) {
+    Class<?> raw = TypeUtils.rawType(field);
+    if (!TypeUtils.isDataClass(raw)) {
       errors.add(Texts.WRONG_TYPE.formatted(subject(path), raw.getSimpleName(), structure.label()));
       return;
     }
@@ -63,20 +65,21 @@ public record StructureFit(List<String> errors, List<String> warnings) {
     structure.components().forEach((name, component) -> {
       var property = fields.get(name);
       if (property == null) {
-        errors.add(Texts.NO_FIELD.formatted(raw.getSimpleName(), join(path, name)));
+        errors.add(Texts.NO_FIELD.formatted(raw.getSimpleName(), FieldPathUtils.join(path, name)));
       } else {
-        compare(component, property.type(), join(path, name), visited);
+        compare(component, property.type(), FieldPathUtils.join(path, name), visited);
       }
     });
     // only fields a model could have: an enum or a duration is never in it
     fields.values().stream()
         .filter(property -> !structure.components().containsKey(property.name()))
         .filter(property -> ValueConverter.isMapped(property.type()))
-        .forEach(property -> warnings.add(Texts.NOT_IN_MODEL.formatted(join(path, property.name()), raw.getSimpleName())));
+        .forEach(property -> warnings.add(
+            Texts.NOT_IN_MODEL.formatted(FieldPathUtils.join(path, property.name()), raw.getSimpleName())));
   }
 
   private void list(MappedType.ListOf list, Type field, String path, Set<List<Object>> visited) {
-    Class<?> raw = ValueConverter.rawType(field);
+    Class<?> raw = TypeUtils.rawType(field);
     if (!Collection.class.isAssignableFrom(raw)) {
       errors.add(Texts.WRONG_TYPE.formatted(subject(path), raw.getSimpleName(), list.label()));
     } else if (field instanceof ParameterizedType parameterized) {
@@ -90,7 +93,7 @@ public record StructureFit(List<String> errors, List<String> warnings) {
   private void value(MappedType.Value value, Type field, String path) {
     Optional<DmnType> java = DmnType.ofJava(field);
     if (java.isEmpty() || !convertible(java.get(), value.type())) {
-      errors.add(Texts.WRONG_TYPE.formatted(subject(path), ValueConverter.rawType(field).getSimpleName(), value.label()));
+      errors.add(Texts.WRONG_TYPE.formatted(subject(path), TypeUtils.rawType(field).getSimpleName(), value.label()));
     }
   }
 
@@ -101,9 +104,5 @@ public record StructureFit(List<String> errors, List<String> warnings) {
 
   private static String subject(String path) {
     return path.isEmpty() ? Texts.THE_FIELD : "'" + path + "'";
-  }
-
-  private static String join(String path, String name) {
-    return path.isEmpty() ? name : path + "." + name;
   }
 }

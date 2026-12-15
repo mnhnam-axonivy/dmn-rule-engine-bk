@@ -1,6 +1,5 @@
 package com.axonivy.utils.dmn.rule.engine.mapping;
 
-import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -8,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 
 import com.axonivy.utils.dmn.rule.engine.mapping.internal.BeanProperties;
+import com.axonivy.utils.dmn.rule.engine.utils.TypeUtils;
 
 /**
  * The fields of the process data that the mapping of a Business Rule Task names, e.g. <code>in.order.amount</code>; for
@@ -60,8 +60,8 @@ public final class FieldLocator {
         continue;
       }
       for (var property : properties) {
-        Class<?> nested = rawType(property.type());
-        if (isDataClass(nested) && !node.parents().contains(nested) && nested != node.type()) {
+        Class<?> nested = TypeUtils.rawType(property.type());
+        if (TypeUtils.isProjectClass(nested) && !node.parents().contains(nested) && nested != node.type()) {
           var parents = new ArrayList<>(node.parents());
           parents.add(node.type());
           queue.add(new Node(nested, node.expression() + "." + property.name(), node.depth() + 1, parents));
@@ -80,7 +80,7 @@ public final class FieldLocator {
     String[] segments = expression.trim().split("\\.");
     Type type = root;
     for (int index = 1; index < segments.length; index++) {
-      var property = BeanProperties.find(rawType(type), segments[index].trim());
+      var property = BeanProperties.find(TypeUtils.rawType(type), segments[index].trim());
       if (property.isEmpty()) {
         return Optional.empty();
       }
@@ -91,7 +91,7 @@ public final class FieldLocator {
 
   /** @return the declared type of the field of that name of a data class, empty if it has none */
   public static Optional<Type> fieldType(Type owner, String name) {
-    return BeanProperties.find(rawType(owner), name).map(BeanProperties.Property::type);
+    return BeanProperties.find(TypeUtils.rawType(owner), name).map(BeanProperties.Property::type);
   }
 
   /** @return the value of the field of that name of an object, null if it has none */
@@ -121,21 +121,6 @@ public final class FieldLocator {
       current = property.get().read(current);
     }
     return Optional.of(Optional.ofNullable(current));
-  }
-
-  private static boolean isDataClass(Class<?> type) {
-    return type != null && !type.isPrimitive() && !type.isEnum() && !type.isArray() && !type.isInterface()
-        && !BeanProperties.isFrameworkClass(type);
-  }
-
-  private static Class<?> rawType(Type type) {
-    if (type instanceof Class<?> raw) {
-      return raw;
-    }
-    if (type instanceof ParameterizedType parameterized) {
-      return (Class<?>) parameterized.getRawType();
-    }
-    return Object.class;
   }
 
   /** @return the name without case, blanks and separators: <code>Risk Level</code> and <code>riskLevel</code> are equal */

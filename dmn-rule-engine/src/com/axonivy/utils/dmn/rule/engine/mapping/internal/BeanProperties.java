@@ -12,6 +12,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
+import com.axonivy.utils.dmn.rule.engine.utils.TypeUtils;
+
 /**
  * Reads and writes the properties of a data class with plain reflection: fields with a public getter, in declaration
  * order, and their public setters.
@@ -52,7 +54,6 @@ public final class BeanProperties {
     String NO_SETTER = "the field '%s' of %s has no setter";
   }
 
-  private static final List<String> FRAMEWORK_PACKAGES = List.of("java.", "javax.", "jakarta.", "ch.ivyteam.");
   private static final List<String> GETTER_PREFIXES = List.of("get", "is");
 
   /** The properties of a class, found once: reflection on every field of a path for every evaluation is costly. */
@@ -118,16 +119,10 @@ public final class BeanProperties {
 
   private static List<Class<?>> hierarchy(Class<?> beanClass) {
     var hierarchy = new ArrayList<Class<?>>();
-    for (Class<?> type = beanClass; type != null && !isFrameworkClass(type); type = type.getSuperclass()) {
+    for (Class<?> type = beanClass; type != null && !TypeUtils.isFrameworkClass(type); type = type.getSuperclass()) {
       hierarchy.add(0, type);
     }
     return hierarchy;
-  }
-
-  /** @return whether the class belongs to the JDK, Jakarta or Axon Ivy: it is no data class of a project */
-  public static boolean isFrameworkClass(Class<?> type) {
-    String name = type.getName();
-    return FRAMEWORK_PACKAGES.stream().anyMatch(name::startsWith);
   }
 
   private static Optional<Method> getter(Class<?> beanClass, String field) {
@@ -146,7 +141,7 @@ public final class BeanProperties {
   }
 
   private static Optional<String> propertyName(Method method) {
-    if (!isGetter(method) || isFrameworkClass(method.getDeclaringClass())) {
+    if (!isGetter(method) || TypeUtils.isFrameworkClass(method.getDeclaringClass())) {
       return Optional.empty();
     }
     String name = method.getName();

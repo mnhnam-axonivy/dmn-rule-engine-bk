@@ -1,5 +1,7 @@
 package com.axonivy.utils.dmn.rule.engine.demo;
 
+import com.axonivy.utils.dmn.rule.engine.BusinessRuleTask;
+
 import ch.ivyteam.ivy.environment.Ivy;
 
 /**
@@ -7,8 +9,6 @@ import ch.ivyteam.ivy.environment.Ivy;
  * <code>ruleVersion_&lt;model&gt;</code>.
  */
 public final class RuleVersion {
-
-  private static final String FIELD_PREFIX = "ruleVersion_";
 
   private RuleVersion() {}
 
@@ -18,7 +18,7 @@ public final class RuleVersion {
     if (wfCase == null) {
       return null;
     }
-    String version = wfCase.customFields().stringField(FIELD_PREFIX + model).getOrNull();
+    String version = wfCase.customFields().stringField(BusinessRuleTask.VERSION_FIELD_PREFIX + model).getOrNull();
     return version == null ? null : Integer.valueOf(version);
   }
 }
