@@ -11,22 +11,22 @@ final class RuleTaskElement {
 
   private final ProgramContext context;
 
-  RuleTaskElement(ProgramContext context) {
+  public RuleTaskElement(ProgramContext context) {
     this.context = context;
   }
 
   /** @return the name of the element, for a message */
-  String name() {
+  public String name() {
     return StringUtils.normalizeSpace(context.element().name());
   }
 
   /** @return what the mapping of the element says for the key, or null if it is left empty */
-  String mapping(String key) {
+  public String mapping(String key) {
     return StringUtils.trimToNull(context.config().get(key));
   }
 
   /** @return the entries selected in the decision dropdown */
-  List<String> selectedDecisions() {
+  public List<String> selectedDecisions() {
     return context.config().getList(Conf.DECISION);
   }
 }

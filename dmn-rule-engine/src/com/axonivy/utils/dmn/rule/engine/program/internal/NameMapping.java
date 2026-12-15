@@ -26,7 +26,7 @@ final class NameMapping {
    * @param types the type the model declares for each input, by its name
    * @param selectionDescription which decision the inputs belong to, for the message if one is missing
    */
-  static Map<String, Object> input(List<String> names, Map<String, MappedType> types, ProcessData data,
+  public static Map<String, Object> input(List<String> names, Map<String, MappedType> types, ProcessData data,
       String selectionDescription, String elementName) {
     var input = new LinkedHashMap<String, Object>();
     var unmapped = new ArrayList<String>();
@@ -48,7 +48,7 @@ final class NameMapping {
    * A result goes to the field named like its decision, if there is one. The structure that a table with several
    * output columns gives is unfolded: each entry goes to the field named like it, if there is one.
    */
-  static void results(Map<String, Object> results, ProcessData data) {
+  public static void results(Map<String, Object> results, ProcessData data) {
     results.forEach((decision, value) -> {
       if (value instanceof Map<?, ?> structure) {
         structure.forEach((key, entry) -> write(data, String.valueOf(key), entry));

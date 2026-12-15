@@ -27,7 +27,7 @@ record RuleSelection(String model, String decision) {
   /** Legacy dropdown value of 'New DMN...'. */
   private static final String NEW_DMN = "#create";
 
-  static RuleSelection of(RuleTaskElement element) {
+  public static RuleSelection of(RuleTaskElement element) {
     List<String> selected = element.selectedDecisions();
     String value = selected.isEmpty() ? "" : StringUtils.trimToEmpty(selected.get(0));
     if (value.isEmpty()) {
@@ -45,16 +45,16 @@ record RuleSelection(String model, String decision) {
     return new RuleSelection(model.trim(), decision);
   }
 
-  String described() {
+  public String described() {
     return decision == null ? "the model '" + model + "'" : "the decision '" + decision + "' in model '" + model + "'";
   }
 
-  List<DmnModelInfo.Decision> decisions(DmnModelInfo info) {
+  public List<DmnModelInfo.Decision> decisions(DmnModelInfo info) {
     return decision == null ? info.decisions() : info.decision(decision).map(List::of).orElse(List.of());
   }
 
   /** A rule owner's active version may need other inputs than the project file. */
-  List<String> inputNames(ModelVersion version, DmnModelInfo info) {
+  public List<String> inputNames(ModelVersion version, DmnModelInfo info) {
     if (decision == null) {
       return info.inputNames();
     }

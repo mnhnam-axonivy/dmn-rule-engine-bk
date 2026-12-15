@@ -31,13 +31,13 @@ class ProcessData {
   private final ProgramContext context;
   private final Object data;
 
-  ProcessData(ProgramContext context) {
+  public ProcessData(ProgramContext context) {
     this.context = context;
     this.data = context.script().executeExpression(VARIABLE, Object.class).orElse(null);
   }
 
   /** @return the class of the process data, null if there is none */
-  Class<?> type() {
+  public Class<?> type() {
     return data == null ? null : data.getClass();
   }
 
@@ -45,7 +45,7 @@ class ProcessData {
    * @return the declared type of a field path like <code>in.order.discount</code>, or of the process data itself,
    *         <code>in</code>; empty for anything else
    */
-  Optional<Type> fieldType(String expression) {
+  public Optional<Type> fieldType(String expression) {
     boolean field = VARIABLE.equals(expression) || isFieldPath(expression);
     return data != null && field ? FieldLocator.typeOf(type(), expression) : Optional.empty();
   }
@@ -55,7 +55,7 @@ class ProcessData {
    * @return the value of a field or of a calculation, as JSON gives it to the DMN engine, see
    *         {@link ValueConverter#toJson}. A value that does not fit the type is a mapping error.
    */
-  Object json(String expression, MappedType type) {
+  public Object json(String expression, MappedType type) {
     Object value = value(expression);
     try {
       return ValueConverter.toJson(value, type);
@@ -65,7 +65,7 @@ class ProcessData {
   }
 
   /** @return the value of a field or of a calculation, as the process data has it */
-  Object value(String expression) {
+  public Object value(String expression) {
     if (VARIABLE.equals(expression)) {
       return data;
     }
@@ -108,7 +108,7 @@ class ProcessData {
   }
 
   /** Writes a result of the DMN engine to a field, converted to the type of the field. */
-  void write(String expression, Object value, Type type) {
+  public void write(String expression, Object value, Type type) {
     Object converted;
     try {
       converted = ValueConverter.fromJson(value, type);

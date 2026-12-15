@@ -48,13 +48,13 @@ final class InputMapping {
   private final RuleTaskElement element;
   private final RuleSelection selection;
 
-  InputMapping(RuleTaskElement element, RuleSelection selection) {
+  public InputMapping(RuleTaskElement element, RuleSelection selection) {
     this.element = element;
     this.selection = selection;
   }
 
   /** @return whether the element chooses the object of the inputs */
-  boolean mapped() {
+  public boolean mapped() {
     return element.mapping(Conf.INPUT) != null;
   }
 
@@ -65,7 +65,7 @@ final class InputMapping {
    * @param types the type the model declares for each input, by its name
    * @return the value of every input, as its type says
    */
-  Map<String, Object> read(List<String> inputs, Map<String, MappedType> types, ProcessData data) {
+  public Map<String, Object> read(List<String> inputs, Map<String, MappedType> types, ProcessData data) {
     List<Source> sources = sources(inputs, types, data);
     var values = new LinkedHashMap<String, Object>();
     sources.forEach(source -> values.put(source.input(), json(source)));

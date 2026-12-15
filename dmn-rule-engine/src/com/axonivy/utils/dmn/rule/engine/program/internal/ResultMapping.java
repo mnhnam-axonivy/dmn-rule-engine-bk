@@ -57,14 +57,14 @@ final class ResultMapping {
   private final RuleSelection selection;
   private final DmnModelInfo info;
 
-  ResultMapping(RuleTaskElement element, RuleSelection selection, DmnModelInfo info) {
+  public ResultMapping(RuleTaskElement element, RuleSelection selection, DmnModelInfo info) {
     this.element = element;
     this.selection = selection;
     this.info = info;
   }
 
   /** @return whether the element chooses the object of the results */
-  boolean mapped() {
+  public boolean mapped() {
     return element.mapping(Conf.OUTPUT) != null;
   }
 
@@ -74,7 +74,7 @@ final class ResultMapping {
    *
    * @return none if the element chooses no object
    */
-  List<Target> targets(ProcessData data) {
+  public List<Target> targets(ProcessData data) {
     String object = element.mapping(Conf.OUTPUT);
     if (object == null) {
       return List.of();
@@ -111,7 +111,7 @@ final class ResultMapping {
    * @param targets where the results go, see {@link #targets}
    * @param results the results of the evaluated decisions by their names
    */
-  void write(List<Target> targets, Map<String, Object> results, ProcessData data) {
+  public void write(List<Target> targets, Map<String, Object> results, ProcessData data) {
     if (targets.isEmpty()) {
       Ivy.log().warn(Logs.NOTHING_WRITTEN.formatted(element.name(), selection.described()));
       return;
