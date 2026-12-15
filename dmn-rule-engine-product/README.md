@@ -1,244 +1,219 @@
 # Axon Ivy Rules Engine
 
-Use business rules in your processes without writing code. Rules are modelled as
-[DMN](https://www.omg.org/dmn/) decision tables, live as `.dmn` files in your Ivy project and are evaluated by a DMN
-engine of Apache KIE inside the Axon Ivy Engine.
+*[Deutsche Version](README_DE.md)*
 
-The Axon Ivy Rules Engine is based on Kogito and Drools from the open source project Apache KIE.
+Use business rules in your processes without writing code. Rules are [DMN](https://www.omg.org/dmn/) decision
+tables, stored as `.dmn` files in your Ivy project. The DMN engine of Apache KIE (Kogito and Drools) evaluates them
+inside the Axon Ivy Engine, so there is nothing else to install or run.
 
-- **Business Rule Task**: a process element that evaluates a decision with your process data. Its mask names the
-  decision; its DMN Rules view in VS Code names the object the inputs come from and the object the results go to,
-  and inputs and results find their fields by name.
-- **Rules change without deployment**: with a JIT executor, a new version of a model is live with the next
-  evaluation. Versions can be activated at an effective date and rolled back. They are files of your Ivy application.
-- **Start from your process data**: New DMN Rule in the menu of a project generates a ready-to-edit `.dmn` file from
-  fields of your data classes, and you only fill in the rules.
-- **Nothing to run beside it**: the JIT executor of Apache KIE is part of the connector and runs inside the Axon Ivy
-  Engine.
-- **Edit rules in the browser**: the DMN editor of Apache KIE in a dialog, project `dmn-rule-engine-editor`, for the
-  Portal and any process.
+- **Business Rule Task**: a process element that evaluates a decision with your process data.
+- **New DMN Rule**: generates a decision table from your data classes. You only fill in the rules.
+- **Change rules without deployment**: edit, version, activate (now or at a date) and roll back rules in the Axon Ivy
+  Portal or in a browser editor dialog.
 
 ## Demo
 
-Start `InvoicePricingDemo/start.ivp`: an invoice with six lines. Its discount and its special discount are decided by
-`dmn/invoice-discount.dmn`, a model as New DMN Rule creates it: input the data class `Invoice`, output the data class
-`InvoiceDiscount`. Change the invoice, click **Apply rules**, and see which rule decided.
+Start `InvoicePricingDemo/start.ivp` to see an invoice with six lines. Discounts are calculated by `dmn/invoice-discount.dmn`. Change the invoice and click **Apply rules** to see the discounts, total, and matched rules.
 
-| Part | What it shows |
-| --- | --- |
-| Dialog `InvoicePricingDialog` | The customer, the customer tier and six lines with their categories. **Apply rules** shows the order amount, both discounts with their reasons and the total, and the table of the version that decided, with the rule that matched marked. |
-| Callable `InvoicePricing`, `price(Invoice)` | A Script sums the lines into `orderAmount`. The Business Rule Task reads its inputs from `in.invoice` and maps the result to `in.invoice`: the one input `invoice` is `in.invoice` itself, its lines included, and the columns of the result fill `discountPercent`, `discountReason`, `specialDiscountPercent` and `specialDiscountReason` by their names. A Script applies both discounts. An error comes back in `errorCode` and `errorMessage`. |
-| `dmn/invoice-discount.dmn` | The decision table `invoice_discount`, hit policy FIRST, as New DMN Rule wrote it and then narrowed to the columns the rules read: `invoice.customerTier`, `invoice.orderAmount`, and two that compute their values from the lines in FEEL, `count(invoice.lines[category = "Accessories"])` and `count(distinct values(invoice.lines.category))`. Its 16 rules give the discount by tier and order amount, and the special discount: 1 % for Gold customers with 3 or more accessory lines, 0.5 % for 4 categories. |
+Try these scenarios:
 
-Try this on the page:
+1. **Customer tier:** Change Silver to Gold. The discount increases from 2% to 5%, plus 1% special discount for the 3 accessory lines.
+2. **Line categories:** Change a line's category to see how accessory discounts change.
+3. **Order value:** Increase laptops from 4 to 5. The total reaches 10,400, triggering the rule for orders of 10,000 or more.
+4. **Live rule update:** In Portal → **Rule Management**, change "Silver customer" from 2% to 3%, then click **Save and activate**. Click **Apply rules** to see the change take effect without redeployment. Use **Rollback** to undo it.
 
-1. Tier **Gold** instead of Silver: 5 % instead of 2 %, and 1 % special discount for the 3 accessory lines.
-2. Change a line to another category: fewer accessory lines or categories, another special discount.
-3. **5** laptops instead of 4: the order is 10,400, and the rule for orders of 10,000 or more decides.
-4. In the Portal (Rule Management), change the discount of "Silver customer" from 2 to 3 %, save and
-   activate, then **Apply rules** again: the page shows the new version and its table, without a deployment. Roll back
-   and it is as before.
+How the demo is built:
 
-Change a rule in the browser with the DMN editor dialog of `dmn-rule-engine-editor` (see
-[Edit rules in the browser](#edit-rules-in-the-browser)). Edit the `.dmn` files of a project in VS Code with the
-[Apache KIE DMN editor for VS Code](https://marketplace.visualstudio.com/items?itemName=kie-group.vscode-extension-kogito-bundle).
+- The callable `InvoicePricing`, `price(Invoice)`, sums the lines into `orderAmount`, runs a Business Rule Task with
+  **Inputs from** and **Results to** both set to `in.invoice`, then applies the discounts. Errors are returned in
+  `errorCode` and `errorMessage`.
+- New DMN Rule generated the decision table `invoice_discount` from the data classes `Invoice` (input) and
+  `InvoiceDiscount` (output). It has 16 rules and hit policy FIRST. Two of its columns compute values from the invoice
+  lines in FEEL: `count(invoice.lines[category = "Accessories"])` and `count(distinct values(invoice.lines.category))`.
 
 ## Setup
 
-### 1. The DMN engine
+### 1. Install and configure
 
-The connector brings its DMN engine: the JIT executor of Apache KIE runs inside the Axon Ivy Engine, with the jars of
-Apache KIE (16 MB) in the project `dmn-rule-engine`. Nothing to install or start. The rules are edited in the Portal and
-the editor dialog, stored as versions and activated.
+- **`dmn-rule-engine`**: the connector, with the DMN engine built in. You can change its variables:
 
-The versions of the models are files of your Ivy application, which hands the file of the active version to the
-engine with every evaluation. The engine compiles a version once and keeps it.
+  ```yaml
+  @variables.yaml@
+  ```
 
-### 2. Configure the connector
+- **`dmn-rule-engine-editor`** (optional): the browser editor for rules. It is a separate project because it is large
+  (11 MB). Deploy it wherever rules are edited in the browser, including for the Portal. The Market installs it with
+  the demo.
+- **VS Code extension *Axon Ivy DMN Rules*** (`dmn-rule-engine-vscode` in this repository): adds New DMN Rule and the
+  DMN Rules view. Install it next to the Axon Ivy Designer extension. The Designer must share the selected process
+  element with other extensions.
 
-The variables of the connector, in the variables of your application:
+### 2. Create a DMN rule
 
-```yaml
-@variables.yaml@
-```
+1. In VS Code, right-click a file of your project and choose **Axon Ivy › New › New DMN Rule**, or run **Axon Ivy: New
+   DMN Rule** from the command palette. Enter a name such as `member-discount`. This creates `dmn/<name>.dmn`.
+2. On the page that opens, choose an input data class and an output data class, then click **Create decision table**.
+   **Skip** keeps a default table with one text input and one text output, for you to rename.
+3. In the DMN editor, write your rules above the placeholder rule.
 
-### 3. Use the Business Rule Task
+The input data class becomes one input, such as `invoice`, with a column for each field, including the fields of
+nested data classes (`invoice.customer.tier`). The output data class gets a column for each field. Fields of
+[unsupported types](#supported-types) are left out.
 
-1. Put your `.dmn` file in the folder `dmn` of your project, or create one, see
-   [Create a DMN rule from your data classes](#4-create-a-dmn-rule-from-your-data-classes).
-2. Add the element **BusinessRuleTask** from *Extensions › Program Elements* to your process.
-3. Select the decision in the dropdown **DMN decision**. It lists every `.dmn` file of the project and its decisions.
-4. Choose the object the inputs come from and the object the results go to in the **DMN Rules** view of the VS Code
-   extension: it opens in the panel when you select the element. Inputs and results find the fields of these objects
-   by their names, as **Map result to** does in Smart Workflow, and the view lists where each one comes from or goes.
+The model is named after its file. The name must be unique across your project and the projects it requires, but the
+extension only checks your own project.
 
-| Where | Field | Meaning |
-| --- | --- | --- |
-| Mask, group Decision | DMN decision | The decision to evaluate: `model › decision`, or `model › all decisions`. Each entry lists the inputs and results of its decision, with their types. |
-| DMN Rules view | Inputs from | The object the decision reads: a field like `in.invoice`, `in` itself, or a calculation. Each input reads the field of the object with its name: the input `orderAmount` reads `in.invoice.orderAmount`. A decision with one input reads the object itself if it has no such field: the input `invoice` that New DMN Rule creates reads `in.invoice`. |
-| DMN Rules view | Results to | The object the results fill: a field like `in.invoice`, or `in` itself. The result of a decision fills the field named like the decision. Else a structure, e.g. the row of a table with several output columns, fills the fields named like its columns, and the other fields of the object keep their values. Else the result of the only decision is the object itself, e.g. a number for `in.invoice.discountPercent`, or a list. Empty: the results are not written. |
+You can also copy an existing `.dmn` file into the `dmn` folder. To edit `.dmn` files in VS Code, use the
+[Apache KIE DMN editor for VS Code](https://marketplace.visualstudio.com/items?itemName=kie-group.vscode-extension-kogito-bundle).
 
-The mask is the same for every decision: the inscription API builds it without the configuration of the element, and
-the names do the mapping. The objects are stored in the element under the keys `input` and `output`; the DMN Rules view
-needs a Designer that shares the selected element with other extensions.
+### 3. Use the rule in a process
 
-Before it calls the DMN engine, the Business Rule Task checks the objects against the model. An input or a result
-without a field of its name is the BPMN error `rule:engine:mapping`, and so is a structure or a list of the model that
-its field cannot hold: a field the model needs that the data class lacks, or that has another type. A field of the data
-class that the model does not have is a warning in the Runtime Log, once per element, e.g. after the data class got a
-new field.
+1. Add a **BusinessRuleTask** (*Extensions › Program Elements*).
+2. Select a **DMN decision** in the mask: `model › decision` or `model › all decisions`. The dropdown lists decisions from all project `.dmn` files, including their inputs and results.
+3. Click **Rule Mapping** to open the **DMN Rules** view. Configure:
+   - **Inputs from**: Object to read inputs from (e.g. `in.invoice`, `in`, or a calculation).
+   - **Results to**: Object to write results to (e.g. `in.invoice` or `in`). Leave empty to skip writing results.
 
-An element that chooses no object, for example one saved before its mask had them, finds the fields by name in the
-whole process data as before: an input `customerTier` reads the field `customerTier` of the process data, also of a
-nested data class, and a result fills the field with its name. The Runtime Log says so; choose the objects in the DMN Rules view to end it.
+**Mapping is based on field names:**
 
-**Types.** This version maps these types, in both directions:
+- **Inputs:** Each input reads the field with the same name (e.g. `orderAmount` → `in.invoice.orderAmount`). If there is only one input and no matching field, the whole object is used. This supports the `invoice` input created by New DMN Rule.
+- **Results:** Results first map to a field named after the decision. Otherwise, structured results map by output column names, preserving other fields. If neither applies, a single decision's result becomes the object itself (e.g. a number assigned to `in.invoice.discountPercent`).
+
+**Validation before execution:**
+
+- Missing fields or incompatible structure/list types raise `rule:engine:mapping`.
+- Unused fields generate a warning in the Runtime Log, once per element.
+
+**Existing elements:** Elements saved before **Inputs from** and **Results to** were introduced continue matching fields across the entire process data by name. A notice appears in the Runtime Log until you configure these objects.
+
+### Supported types
+
+Types are mapped in both directions:
 
 | DMN | Process data |
 | --- | --- |
 | string | String |
 | number | Number, Integer, Long, Short, Byte, Double, Float, BigDecimal, BigInteger and their primitives |
-| boolean | Boolean |
+| boolean | Boolean, boolean |
 | date | Date, java.time.LocalDate |
 | time | Time, java.time.LocalTime |
 | date and time | DateTime, java.util.Date, java.time.LocalDateTime |
-| a structure, an item definition with components | a data class: each component is the field of the same name |
-| a list, an item definition that is a collection | List, java.util.List of one of these types |
+| structure (item definition with components) | a data class: each component maps to the field with the same name |
+| list (item definition that is a collection) | List or java.util.List of one of these types |
 
-- **Dates and times** go to the DMN engine as ISO texts, e.g. `2026-01-15`, `10:30:00` and `2026-01-15T10:30:00`. A
-  date and time is in the time zone of the Axon Ivy Engine; a result with an offset or a zone is moved to that time
-  zone. A value gives the parts it has: a DateTime gives its day to a date, a Date is a date and time at midnight.
-- **A data class** gives the components its structure declares, nothing else: its other fields stay in the process.
-  A result that is a structure fills a new object of the data class of its field. A component that the data class
-  lacks is an error.
-- **A list** gives each element as its type says; a result that is a list fills a List of the type of the field.
+A type defined in the model counts as its base type. For example, a string with allowed values is a string.
 
-A field that is not set is sent as `null`. Every other type is refused, where it shows up: a duration, an enum, and
-an input or a result without a type or with the type `Any`, also as a component of a structure or as the element of
-a list.
+- **Dates and times** are sent as ISO text without a zone: `2026-01-15`, `10:30:00`, `2026-01-15T10:30:00`. A date
+  and time is local to the Axon Ivy Engine's time zone. A date-and-time result with an offset or a zone is converted
+  to that time zone. A date and a date and time convert to each other: a date and time gives its day, and a date
+  becomes a date and time at midnight.
+- **Numbers**: a result with decimals, or one that is too large, raises `rule:engine:mapping` when its field holds
+  whole numbers, such as Integer or Long.
+- **Data classes** send only the components declared by the DMN structure. A component missing from the data class is
+  an error. A structure written to a data class field creates a new object of that data class.
+- **Empty fields** are sent as `null`.
+- **Multiple matches**: hit policies that return every matching rule (COLLECT without aggregation, RULE ORDER, OUTPUT
+  ORDER) return a list. It holds the rows, which fill a list of data classes, or the values of the table's single
+  column.
 
-| Where | What is checked |
-| --- | --- |
-| New DMN Rule | The same types: a field of another type, e.g. a Duration or an enum, is left out of the table. |
-| The mask of the Business Rule Task | A decision with an input or a result of another type says *not supported* in the dropdown. |
-| A run of the Business Rule Task | A model with an input or a result of another type is not stored (`rule:engine:dmn`, code `UNSUPPORTED_TYPE`). Process data of another type than its input, e.g. a text where the model declares a number, also in a component of a data class, a component that the data class lacks, and a field of another type raise `rule:engine:mapping`, with the place of the value. |
-| The Portal and the editor | **Check** reports the types that are not supported; such a model is not saved and not activated. |
+Other types are refused, also inside a structure or a list:
 
-A table that gives every matching rule (hit policy COLLECT without an aggregation, RULE ORDER or OUTPUT ORDER)
-gives a list: of its rows, which fill a list of data classes, or of the values of its one column. The type mapping is
-in `com.axonivy.utils.dmn.rule.engine.mapping`: `DmnType` for the values, `ValueConverter` for structures and lists.
+- **In the model**: durations, functions, `Any`, and inputs or results without a type.
+- **In the process data**: any field type not in the table above, such as an enum or a Duration, when an input or a
+  result maps to it. Such a field that the model does not use is ignored.
 
-**Traceability.** The Business Rule Task always evaluates the active version of the model. The version that
-decided is stored on the case as custom field `ruleVersion_<model>`; read it in a script with
-`ivy.case.customFields().stringField("ruleVersion_invoice-discount").getOrNull()`.
+Where they are caught:
 
-**Errors.** Catch them with an Error Boundary Event or an Error Start Event. The error code `rule:engine`
-catches all of them.
+- New DMN Rule leaves out fields of other types.
+- The decision dropdown marks decisions that use such a type *not supported*.
+- **Check** in the Portal and the editor reports them, and the model cannot be saved or activated.
+- At runtime, a model with such a type is never stored. Every Business Rule Task that uses the model fails with
+  `rule:engine:dmn` (code `UNSUPPORTED_TYPE`), even for a decision the dropdown does not mark.
+- Process data whose type does not match the model raises `rule:engine:mapping`, with the location of the value.
+
+### Errors and traceability
+
+Catch errors with an Error Boundary Event or an Error Start Event. The code `rule:engine` catches all of them.
 
 | BPMN error | Raised when |
 | --- | --- |
-| `rule:engine:timeout` | The DMN engine did not answer within `com.axonivy.utils.dmn.rule.engine.timeoutSeconds`. |
-| `rule:engine:dmn` | Unknown model, no active version, unknown decision, invalid DMN file, a DMN file with a type that is not supported, failed evaluation. The error attribute `ruleEngineCode` holds the code, e.g. `NO_ACTIVE_VERSION`. |
-| `rule:engine:mapping` | No decision selected, no object for the inputs, an input or a result without a field of its name, a result that does not fit its field, or process data or a field of a type that is not supported. |
+| `rule:engine:timeout` | The engine did not answer within `com.axonivy.utils.dmn.rule.engine.timeoutSeconds`. |
+| `rule:engine:dmn` | The model or decision is unknown, there is no active version, the DMN file is invalid or uses an unsupported type, or evaluation failed. The error attribute `ruleEngineCode` holds the detail, for example `NO_ACTIVE_VERSION`. |
+| `rule:engine:mapping` | No decision is selected, there is no input object, a field is missing, a result does not fit its field, or a type is not supported. |
 
-### 4. Create a DMN rule from your data classes
+The task always evaluates the **active** version of a model and records that version on the case in the custom field
+`ruleVersion_<model>`:
 
-With the VS Code extension in `dmn-rule-engine-vscode` of this repository, beside the Axon Ivy Designer extension:
+```java
+ivy.case.customFields().stringField("ruleVersion_invoice-discount").getOrNull()
+```
 
-1. Right-click a file of the project and choose **Axon Ivy › New › New DMN Rule**, or run **Axon Ivy: New DMN Rule**
-   in the command palette, then enter its name, e.g. `member-discount`. It writes `dmn/<name>.dmn` with a default
-   table. The name must not be taken by another rule of the project. A model is named after its file: use a name
-   that no `.dmn` file of the projects it requires has either, the extension does not check them yet.
-2. A page opens. Choose a data class of the project or of the projects it requires as input, and one as output.
-   **Create decision table** writes the table from their fields; **Skip** keeps the default table, a text in and a
-   text out, to rename.
-3. Write your rules above the placeholder rule, in the DMN editor.
-4. Select the decision in a Business Rule Task and click **Rule Mapping** in its mask: its DMN Rules view shows
-   where each input comes from and each result goes. Choose **Inputs from**, an object of the input data class, e.g.
-   `in.invoice`, and **Results to**, one with the fields of the output data class, e.g. `in.invoice` too: each column
-   fills the field with its name.
+### Change rules in the Portal
 
-The input data class is one input of the model, e.g. `invoice`, with a column per value down through the data
-classes it contains: `invoice.customer.tier`. The output data class types the result of the decision, with a column
-per field. The fields of the types in *Types* above are mapped; a field of another type, e.g. a Duration or an enum,
-is left out.
+If the Axon Ivy Portal runs in the same security context, Portal administrators (role `AXONIVY_PORTAL_ADMIN`) see a
+**Rule Management** tab in **Admin Settings**. Without the rule engine the tab is hidden and the Portal works as
+before.
 
-### Edit rules in the browser
+- The tab lists every stored model with its active version, plus project `.dmn` files that are not stored yet.
+- **Edit** opens the editor dialog in the tab. This needs `dmn-rule-engine-editor`, and the tab says so if it is
+  missing. **Check** validates the model. **Save as draft** and **Save and activate** store a new version, with the
+  current user as author. **Close** returns to the list.
+- **Show versions** lists all versions. From there you can open, activate or roll back any of them.
 
-The project `dmn-rule-engine-editor` has a dialog for one rule, `com.axonivy.utils.dmn.rule.engine.editor.RuleEditor`,
-with the DMN editor of Apache KIE, the one of the KIE extension for VS Code. It is a project of its own beside the
-connector, which it requires, because the KIE editor is big (11 MB): the Market installs it with the demo; deploy it
-with your application wherever rules are changed in the browser, also for the Portal.
+Rule owners change conditions and results. If a version also changes the model's **fields**, meaning its decisions,
+their inputs or their results, it is saved as a draft and cannot be activated, because processes map the fields of the
+project's `.dmn` file. Adding, removing or retyping a component of a structure counts as a field change. To activate
+such a version, a developer makes the same change in the project file, updates the Business Rule Tasks and deploys.
+**Show versions** shows which fields a version changes.
 
-It opens the active version of a model, or a version you name,
-or the `.dmn` file of its project if the model is not stored yet. Select the decision in the diagram and click
-**Edit** to change its table. **Check** lets the DMN engine look at it; **Save as draft** and **Save and activate**
-store a new version, which the DMN engine checks first.
+### Edit rules in any process
+
+`dmn-rule-engine-editor` contains the dialog `com.axonivy.utils.dmn.rule.engine.editor.RuleEditor` with the Apache KIE
+DMN editor. It opens the active version of a model, a version you name, or the project's `.dmn` file if the model is
+not stored yet. To change a table, select its decision in the diagram and click **Edit**. **Check**, **Save as draft**
+and **Save and activate** work as in the Portal.
 
 | Open it from | How |
 | --- | --- |
-| A process of a project that requires `dmn-rule-engine-editor` | A Dialog Call of `RuleEditor`, `start(String model, Integer version)`; version null opens the active one |
-| A link, or a project without the dependency | The process start `RuleEditor/editRule.ivp` of `dmn-rule-engine-editor`, with the parameters `model` and `version` (optional) |
-| The Axon Ivy Portal | **Edit** in Rule Management, see below: it shows the dialog in an iframe |
+| A process in a project that requires `dmn-rule-engine-editor` | Dialog Call of `RuleEditor`, `start(String model, Integer version)`. A null version opens the active one. |
+| A link, or a project without the dependency | The process start `RuleEditor/editRule.ivp`, with the parameters `model` and optionally `version` |
+| The Axon Ivy Portal | **Edit** in Rule Management |
 
-For now anybody may open the process start; a permission comes later. The cases it creates carry the custom field
-`HIDE`, so the Portal lists neither them nor their tasks.
-
-### Rule Management in the Axon Ivy Portal
-
-If the Axon Ivy Portal runs in the same security context as the rule engine, its **Admin Settings** have a tab
-**Rule Management** for Portal administrators (role `AXONIVY_PORTAL_ADMIN`). Without the rule engine the tab is
-not there and the Portal works as before.
-
-- The table lists the stored models with their active version, and the `.dmn` files of the projects that are not
-  stored yet.
-- **Edit** opens the active version in the editor dialog of `dmn-rule-engine-editor`, inside the tab; without that
-  project in the application, the tab says so. **Check** lets the DMN
-  engine check the model, **Save as draft** and **Save and activate** store a new version with the source
-  *portal* and the user as author. A project deployment never replaces it. **Close** brings the list back.
-- **Show versions** lists all versions: open any of them in the editor, activate it, or roll back.
-
-A rule owner changes the rules of a model in the Portal: its conditions and their results. A version that also
-changes its fields, the decisions with the inputs they need and the results they give, is saved as a draft and cannot
-be activated: the processes map the fields of the `.dmn` file of the project. **Show versions** says on its row which
-fields it changes. A component of a structure that changes its type, or is added or removed, changes its field too.
-A developer changes the file the same way, maps the fields in the Business Rule Tasks and deploys; then the version
-can be activated.
-
-The inputs and results of a model have the types of *Types* above. **Check** reports an input or a result of another
-type, for example a duration, and such a model is neither saved nor activated.
+For now, anyone can open the process start. A permission will follow. Its cases and tasks carry the custom field
+`HIDE`, so the Portal does not list them.
 
 ### Rule versions
 
-Every change of a model is a new version. At most one version of a model is active.
-
-The versions are files of the application, in its file area under the data directory of the engine: a folder
-`rule-engine/<model>` with the `.dmn` file of every version and `versions.json`, which describes them. Back them up
-with the data of the engine. In a cluster, the data directory has to be on shared storage.
+Every change creates a new version, and at most one version of a model is active.
 
 | Status | Meaning |
 | --- | --- |
-| draft | Stored, not released. Can be evaluated explicitly for a test run. |
-| approved | Released. With an effective date it becomes active at that time. |
-| active | Answers the evaluations of the model. |
-| retired | Was replaced or withdrawn. Stays available for a rollback. |
+| draft | Stored but not released. Can be evaluated explicitly for a test run. |
+| approved | Released. With an effective date, it becomes active at that time. |
+| active | Answers all evaluations of the model. |
+| retired | Replaced or withdrawn. Still available for a rollback. |
 
-**Source of truth.** The Ivy project provides the initial version, the application holds the live versions.
+**Storage.** Versions are files in the Ivy application's file area: `rule-engine/<model>/` holds `versions.json` and
+the `.dmn` file of each version. Back them up with the engine's data directory. In a cluster, the data directory must
+be on shared storage. In the Designer, redeploying the application clears the file area, so versions saved in the
+Portal are lost there.
 
-- When a project starts and whenever a `.dmn` file has changed, the DMN engine checks the file and it is stored as a
-  version with the source *project*. Content that is already stored does not create another version.
-- A version from the project becomes active if no version is active yet, or if the active version also
-  came from a project. So during development a saved file is live with the next evaluation.
-- A version that was activated from the Portal or through the API is never replaced by a deployment.
-  The version of the project is stored as draft and can be activated on purpose.
-- To bring the live rules back into the project, export the version (`RuleEngine.export`).
+**Project versus live versions.** The project provides the first version, and the application holds the live ones.
 
-**Java API for a Rules UI.**
+- When a project starts, and whenever a `.dmn` file changes, the file is stored as a version with source *project*,
+  unless the same content is already stored.
+- A project version becomes active if no version is active yet, or if the active one also came from a project. So
+  during development, a saved file is live with the next evaluation.
+- A deployment never replaces a version activated in the Portal or through the API. The project version is stored as
+  a draft instead, so you can activate it on purpose.
+- To bring the live rules back into the project, export the version with `RuleEngine.export`.
+
+**Java API**, for building your own rules UI:
 
 ```java
 ModelVersion draft = RuleEngine.register("invoice-discount", dmnXml, "rule.editor", "Silver customers get 3%");
 RuleEngine.approve("invoice-discount", draft.version());
-RuleEngine.activate("invoice-discount", draft.version(), "rule.approver");            // live at once
+RuleEngine.activate("invoice-discount", draft.version(), "rule.approver");            // live now
 RuleEngine.activate("invoice-discount", draft.version(), "rule.approver", effective);  // live at a date
 RuleEngine.rollback("invoice-discount", "rule.approver");                              // back to the previous version
 List<ModelVersion> versions = RuleEngine.versions("invoice-discount");
@@ -246,8 +221,8 @@ List<ModelVersion> versions = RuleEngine.versions("invoice-discount");
 
 ### Migrate decision tables from XLS
 
-1. Convert the XLS decision table into a `.dmn` file: one column per condition and action,
-   one rule per row. An AI assistant does this well; review the result in the DMN editor.
-2. Run the same test cases against the old XLS rules and the new model and compare the results.
-   A draft can be evaluated before it is active: `RuleEngine.evaluate(model, version, decision, input)`.
-3. Only identical results count as migrated.
+1. Convert each XLS decision table into a `.dmn` file, with one column per condition and action and one rule per row.
+   An AI assistant does this well. Review the result in the DMN editor.
+2. Run the same test cases against the old XLS rules and the new model. You can evaluate a draft before activating it
+   with `RuleEngine.evaluate(model, version, decision, input)`.
+3. Count a table as migrated only when the results are identical.
