@@ -40,12 +40,12 @@ import ch.ivyteam.ivy.scripting.objects.Time;
  */
 public enum DmnType {
 
-  STRING("string", String.class),
-  BOOLEAN("boolean", Boolean.class),
-  NUMBER("number", Number.class),
-  DATE("date", null),
-  TIME("time", null),
-  DATE_AND_TIME("date and time", null);
+  STRING("string"),
+  BOOLEAN("boolean"),
+  NUMBER("number"),
+  DATE("date"),
+  TIME("time"),
+  DATE_AND_TIME("date and time");
 
   /** The supported types as a .dmn file names them, for a message. */
   public static final String DMN_NAMES = "string, number, boolean, date, time, date and time, structures and lists";
@@ -66,24 +66,14 @@ public enum DmnType {
   private static final Set<Class<?>> DATES_AND_TIMES = Set.of(DateTime.class, java.util.Date.class, LocalDateTime.class);
 
   private final String dmnName;
-  private final Class<?> ivyType;
 
-  DmnType(String dmnName, Class<?> ivyType) {
+  DmnType(String dmnName) {
     this.dmnName = dmnName;
-    this.ivyType = ivyType;
   }
 
   /** @return the name of the type in a .dmn file, e.g. <code>number</code> */
   public String dmnName() {
     return dmnName;
-  }
-
-  /**
-   * @return the Ivy type that takes every value of this type: the mask of the Business Rule Task requires it. Null if
-   *         process data of several types fits, e.g. a Date or a LocalDate for a date.
-   */
-  public Class<?> ivyType() {
-    return ivyType;
   }
 
   /** @return whether it is a date, a time or a date and time */

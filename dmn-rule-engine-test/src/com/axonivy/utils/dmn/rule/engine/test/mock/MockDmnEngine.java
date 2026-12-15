@@ -98,7 +98,7 @@ public class MockDmnEngine implements DmnEngine {
 
   /** Throws, as the engine does for a file it cannot read. */
   public static String unreadable(String message) {
-    throw RuleEngineApiException.badRequest(RuleEngineApiException.INVALID_MODEL, UNREADABLE_MODEL.formatted(message));
+    throw RuleEngineApiException.of(RuleEngineApiException.INVALID_MODEL, UNREADABLE_MODEL.formatted(message));
   }
 
   @Override

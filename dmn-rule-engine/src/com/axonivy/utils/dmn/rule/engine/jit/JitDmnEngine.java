@@ -104,7 +104,7 @@ public final class JitDmnEngine implements DmnEngine {
       }
       return new Compiled(runtime, model);
     } catch (RuntimeException ex) {
-      throw RuleEngineApiException.badRequest(RuleEngineApiException.INVALID_MODEL,
+      throw RuleEngineApiException.of(RuleEngineApiException.INVALID_MODEL,
           Errors.UNREADABLE_MODEL.formatted(DmnMessages.readable(ex.getMessage())), null, ex);
     }
   }

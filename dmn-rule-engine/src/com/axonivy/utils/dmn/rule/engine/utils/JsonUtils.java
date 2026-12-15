@@ -1,6 +1,5 @@
 package com.axonivy.utils.dmn.rule.engine.utils;
 
-import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -19,10 +18,6 @@ public final class JsonUtils {
   }
 
   public static <T> T fromJson(String json, Class<T> type) {
-    return MAPPER.readValue(json, type);
-  }
-
-  public static <T> T fromJson(String json, TypeReference<T> type) {
     return MAPPER.readValue(json, type);
   }
 

@@ -18,7 +18,6 @@ record RuleSelection(String model, String decision) {
         + ".dmn file with Axon Ivy > New > DMN Rule in the menu of the project and select its decision.";
     String NO_DECISION = "%s has no decision '%s'. Its decisions are: %s";
     String VERSION = "Version %d of model '%s'";
-    String FILE = "The file of model '%s'";
   }
 
   private interface Logs {
@@ -56,16 +55,12 @@ record RuleSelection(String model, String decision) {
 
   /** A rule owner's active version may need other inputs than the project file. */
   List<String> inputNames(ModelVersion version, DmnModelInfo info) {
-    return inputNames(Errors.VERSION.formatted(version.version(), model), info);
-  }
-
-  private List<String> inputNames(String source, DmnModelInfo info) {
     if (decision == null) {
       return info.inputNames();
     }
     return info.decision(decision)
         .map(DmnModelInfo.Decision::requiredInputs)
-        .orElseThrow(() -> new IllegalArgumentException(
-            Errors.NO_DECISION.formatted(source, decision, info.decisionNames())));
+        .orElseThrow(() -> new IllegalArgumentException(Errors.NO_DECISION.formatted(
+            Errors.VERSION.formatted(version.version(), model), decision, info.decisionNames())));
   }
 }

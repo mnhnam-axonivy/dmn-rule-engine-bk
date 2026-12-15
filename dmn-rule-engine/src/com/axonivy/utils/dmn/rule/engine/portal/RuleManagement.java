@@ -137,7 +137,7 @@ public final class RuleManagement {
       var store = VersionStore.current();
       boolean versionGiven = version != null && version.intValue() > 0;
       if (!versionGiven && !store.exists(model)) {
-        var file = projectFile(model).orElseThrow(() -> RuleEngineApiException.notFound(
+        var file = projectFile(model).orElseThrow(() -> RuleEngineApiException.of(
             RuleEngineApiException.MODEL_NOT_FOUND, Errors.NO_MODEL.formatted(model)));
         return RuleManagementAnswers.content(model, null, ProjectDmnFiles.load(file).content(), file.project());
       }
@@ -166,7 +166,7 @@ public final class RuleManagement {
   public static RuleManagementAnswer save(String model, String dmn, String author, String description, Boolean activate) {
     return answer(() -> {
       if (StringUtils.isBlank(model) || StringUtils.isBlank(dmn)) {
-        throw RuleEngineApiException.badRequest(RuleEngineApiException.INVALID_REQUEST, Errors.NO_NAME_OR_DMN);
+        throw RuleEngineApiException.of(RuleEngineApiException.INVALID_REQUEST, Errors.NO_NAME_OR_DMN);
       }
       List<String> changes = fieldChanges(projectInfo(model), DmnModelInfo.tryParse(dmn).orElse(null));
       var stored = ModelDeployer.register(RuleEngine.client(), VersionStore.current(), model,
@@ -208,7 +208,7 @@ public final class RuleManagement {
 
   private static int required(String model, Integer version) {
     if (version == null || version.intValue() <= 0) {
-      throw RuleEngineApiException.badRequest(RuleEngineApiException.INVALID_REQUEST, Errors.WHICH_VERSION.formatted(model));
+      throw RuleEngineApiException.of(RuleEngineApiException.INVALID_REQUEST, Errors.WHICH_VERSION.formatted(model));
     }
     return version.intValue();
   }
@@ -223,7 +223,7 @@ public final class RuleManagement {
     UnsupportedTypes.refuse(version.model(), info);
     List<String> changes = fieldChanges(projectInfo(version.model()), info);
     if (!changes.isEmpty()) {
-      throw RuleEngineApiException.conflict(RuleEngineApiException.FIELDS_CHANGED,
+      throw RuleEngineApiException.of(RuleEngineApiException.FIELDS_CHANGED,
           Errors.NOT_LIVE.formatted(version.version(), version.model(), String.join("; ", changes)),
           changes.stream().map(change -> new Message(Message.WARN, change, null, null)).toList());
     }

@@ -39,7 +39,6 @@ var RuleEditor = (function () {
       container: container,
       initialContent: Promise.resolve(source.value),
       initialFileNormalizedPosixPathRelativeToTheWorkspaceRoot: (root().getAttribute('data-model') || 'model') + '.dmn',
-      readOnly: root().getAttribute('data-read-only') === 'true',
       onError: function () {
         problem(text('cannot-open'));
       }

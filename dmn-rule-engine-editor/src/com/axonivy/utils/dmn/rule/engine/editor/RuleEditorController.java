@@ -31,7 +31,6 @@ public class RuleEditorController implements Serializable {
   private String dmn;
   private String description;
   private boolean saved;
-  private boolean editable = true;
   private final List<Notice> notices = new ArrayList<>();
 
   private RuleEditorController(String model) {
@@ -53,16 +52,7 @@ public class RuleEditorController implements Serializable {
     editor.dmn = (String) content.get("dmn");
     editor.project = (String) content.get("project");
     editor.at(content.get("version") instanceof Number number ? number.intValue() : null);
-    editor.readOnlyIfTheEngineHoldsTheModels();
     return editor;
-  }
-
-  private void readOnlyIfTheEngineHoldsTheModels() {
-    if (RuleManagement.info().result() instanceof Map<?, ?> info && Boolean.FALSE.equals(info.get("editable"))) {
-      editable = false;
-      Object engine = info.get("engineDescription");
-      notice("info", cms("Messages/ReadOnly", engine == null ? "the DMN engine" : engine));
-    }
   }
 
   public void check() {
@@ -179,10 +169,6 @@ public class RuleEditorController implements Serializable {
 
   public boolean isSaved() {
     return saved;
-  }
-
-  public boolean isEditable() {
-    return editable;
   }
 
   public boolean isOpened() {

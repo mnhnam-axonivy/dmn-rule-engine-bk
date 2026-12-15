@@ -54,7 +54,7 @@ public final class ModelDeployer {
       RegisterVersionRequest request) {
     var validation = client.validate(request.content());
     if (!validation.valid()) {
-      throw RuleEngineApiException.badRequest(RuleEngineApiException.INVALID_MODEL, invalid(validation.messages()),
+      throw RuleEngineApiException.of(RuleEngineApiException.INVALID_MODEL, invalid(validation.messages()),
           validation.messages(), null);
     }
     UnsupportedTypes.refuse(model, DmnModelInfo.tryParse(request.content()).orElse(null));

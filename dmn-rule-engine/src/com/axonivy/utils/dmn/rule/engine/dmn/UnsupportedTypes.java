@@ -64,7 +64,7 @@ public final class UnsupportedTypes {
   public static void refuse(String model, DmnModelInfo info) {
     List<String> findings = info == null ? List.of() : of(info);
     if (!findings.isEmpty()) {
-      throw RuleEngineApiException.badRequest(RuleEngineApiException.UNSUPPORTED_TYPE,
+      throw RuleEngineApiException.of(RuleEngineApiException.UNSUPPORTED_TYPE,
           summary(Summaries.THE_MODEL.formatted(model), findings), findings.stream().map(Message::error).toList(), null);
     }
   }

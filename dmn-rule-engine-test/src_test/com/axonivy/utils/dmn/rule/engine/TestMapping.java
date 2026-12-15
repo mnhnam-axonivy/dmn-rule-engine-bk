@@ -59,8 +59,6 @@ class TestMapping {
     assertThat(DmnType.ofDmn("number")).contains(DmnType.NUMBER);
     assertThat(DmnType.ofDmn("date and time")).as("as DMN names it").contains(DmnType.DATE_AND_TIME);
     assertThat(DmnType.ofDmn("dateTime")).as("as DMN 1.1 named it").contains(DmnType.DATE_AND_TIME);
-    assertThat(DmnType.NUMBER.ivyType()).as("what the mask requires of process data").isEqualTo(Number.class);
-    assertThat(DmnType.DATE.ivyType()).as("a Date and a LocalDate fit a date: the mask requires neither").isNull();
     assertThat(List.of("structure", "list of number", "Any", "days and time duration"))
         .allMatch(type -> DmnType.ofDmn(type).isEmpty());
     assertThat(DmnType.ofDmn(null)).as("no type is not supported either").isEmpty();
