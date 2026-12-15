@@ -17,6 +17,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import com.axonivy.utils.dmn.rule.engine.mapping.DmnType;
+import com.axonivy.utils.dmn.rule.engine.mapping.FeelNames;
 import com.axonivy.utils.dmn.rule.engine.mapping.FieldLocator;
 import com.axonivy.utils.dmn.rule.engine.mapping.MappedType;
 import com.axonivy.utils.dmn.rule.engine.mapping.StructureFit;
@@ -39,6 +40,19 @@ import ch.ivyteam.ivy.scripting.objects.Time;
  */
 @IvyTest
 class TestMapping {
+
+  /** The words of the FEEL grammar, as Apache KIE refuses them; mapping-view.ts of the extension lists the same. */
+  @Test
+  void wordsOfFeelAreReserved() {
+    assertThat(List.of("and", "between", "else", "every", "external", "false", "for", "function", "if", "in",
+        "instance", "not", "null", "of", "or", "return", "satisfies", "some", "then", "true"))
+        .allMatch(FeelNames::isReserved);
+    assertThat(List.of("customer", "orderAmount", "inside", "date", "x$", "1", "true love", " ", ""))
+        .as("a name is no word, also one that FEEL does not take").noneMatch(FeelNames::isReserved);
+    assertThat(FeelNames.isReserved(null)).isFalse();
+    assertThat(FeelNames.toFieldName("function_")).isEqualTo("function");
+    assertThat(FeelNames.toFieldName("amount_")).as("the field has that name").isEqualTo("amount_");
+  }
 
   /** The values of the type mapping: a text, a number, a truth value, a date, a time and a date and time. */
   @Test

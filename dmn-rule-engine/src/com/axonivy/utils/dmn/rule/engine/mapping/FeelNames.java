@@ -1,6 +1,8 @@
 package com.axonivy.utils.dmn.rule.engine.mapping;
 
-import java.util.Set;
+import java.util.regex.Pattern;
+
+import org.kie.dmn.feel.parser.feel11.FEELParser;
 
 /**
  * The way back from the name of a DMN input or result to the field it was named after. New DMN Rule of the Designer
@@ -8,18 +10,17 @@ import java.util.Set;
  */
 public final class FeelNames {
 
-  /** Words of the FEEL grammar. A variable with one of these names cannot be referenced in an expression. */
-  private static final Set<String> KEYWORDS = Set.of(
-      "and", "between", "else", "every", "external", "false", "for", "function", "if", "in", "instance",
-      "not", "null", "of", "or", "return", "satisfies", "some", "then", "true");
+  /** Only a plain word can be a word of the FEEL grammar. */
+  private static final Pattern WORD = Pattern.compile("[A-Za-z]+");
 
   /** Suffix that makes a reserved word a usable name, e.g. <code>function</code> becomes <code>function_</code>. */
   public static final String RESERVED_SUFFIX = "_";
 
   private FeelNames() {}
 
+  /** @return whether it is a word of the FEEL grammar, e.g. <code>function</code>: Apache KIE refuses it as a name */
   public static boolean isReserved(String name) {
-    return name != null && KEYWORDS.contains(name);
+    return name != null && WORD.matcher(name).matches() && !FEELParser.isVariableNameValid(name);
   }
 
   /**
