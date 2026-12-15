@@ -53,7 +53,7 @@
         </h:panelGroup>
 
         <!-- filled on start, and by rule-editor.js before a check or a save -->
-        <h:inputTextarea id="dmn" value="#{data.editor.dmn}" styleClass="rule-editor-dmn" style="display:none" />
+        <h:inputTextarea id="dmn" value="#{data.editor.dmn}" styleClass="rule-editor-dmn hidden" />
         <p:remoteCommand name="ruleEditorCheck" actionListener="#{data.editor.check}" process="@this dmn"
           rendered="#{data.editor.editable}"
           update="notices" oncomplete="RuleEditor.done()" />
@@ -65,7 +65,8 @@
       </h:form>
 
       <!-- the KIE editor frame: keep it out of ajax updates -->
-      <h:panelGroup layout="block" styleClass="rule-editor-container" rendered="#{data.editor.opened}" />
+      <h:panelGroup layout="block" styleClass="rule-editor-container overflow-hidden border-1 surface-border border-round bg-white"
+        rendered="#{data.editor.opened}" />
     </ui:define>
   </ui:composition>
 </h:body>
