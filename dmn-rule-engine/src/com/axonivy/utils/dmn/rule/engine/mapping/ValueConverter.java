@@ -31,7 +31,7 @@ public final class ValueConverter {
 
   private interface Errors {
     String UNSUPPORTED_FIELD = "the field%s has the type %s. Supported are " + DmnType.JAVA_NAMES + ".";
-    String UNSUPPORTED_TYPE = "the model declares a type that is not supported%s";
+    String UNSUPPORTED_TYPE = "the model declares the type %s, which is not supported%s";
     String MISMATCH = "The value '%s' (%s) cannot be converted to %s%s";
     String NO_FIELD = "the data class %s has no field '%s'%s";
     String NOT_CREATED = "Cannot create an object of the data class %s: %s";
@@ -92,8 +92,8 @@ public final class ValueConverter {
       case MappedType.Value simple -> valueToJson(value, simple.type(), path);
       case MappedType.Structure structure -> structureToJson(value, structure, path);
       case MappedType.ListOf list -> listToJson(value, list, path);
-      case MappedType.Other _ ->
-        throw new IllegalArgumentException(Errors.UNSUPPORTED_TYPE.formatted(FieldPathUtils.at(path)));
+      case MappedType.Other other ->
+        throw new IllegalArgumentException(Errors.UNSUPPORTED_TYPE.formatted(other.signature(), FieldPathUtils.at(path)));
     };
   }
 
