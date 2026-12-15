@@ -44,9 +44,9 @@ How the demo is built:
 - **`dmn-rule-engine-editor`** (optional): the browser editor for rules. It is a separate project because it is large
   (11 MB). Deploy it wherever rules are edited in the browser, including for the Portal. The Market installs it with
   the demo.
-- **VS Code extension *Axon Ivy DMN Rules*** (`dmn-rule-engine-vscode` in this repository): adds New DMN Rule and the
-  DMN Rules view. Install it next to the Axon Ivy Designer extension. The Designer must share the selected process
-  element with other extensions.
+- **VS Code extension *Axon Ivy DMN Rules*** (`dmn-rule-engine-vscode` in this repository): adds New DMN Rule.
+  Install it next to the Axon Ivy Designer extension. To build a table from your data classes, the Designer must share
+  them with other extensions.
 
 ### 2. Create a DMN rule
 
@@ -70,7 +70,7 @@ You can also copy an existing `.dmn` file into the `dmn` folder. To edit `.dmn` 
 
 1. Add a **BusinessRuleTask** (*Extensions › Program Elements*).
 2. Select a **DMN decision** in the mask: `model › decision` or `model › all decisions`. The dropdown lists decisions from all project `.dmn` files, including their inputs and results.
-3. Click **Rule Mapping** to open the **DMN Rules** view. Configure:
+3. Under **Mapping** in the mask, set:
    - **Inputs from**: Object to read inputs from (e.g. `in.invoice`, `in`, or a calculation).
    - **Results to**: Object to write results to (e.g. `in.invoice` or `in`). Leave empty to skip writing results.
 

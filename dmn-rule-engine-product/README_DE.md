@@ -40,8 +40,8 @@ So ist die Demo aufgebaut:
 ## Setup
 
 > Die Oberfläche ist hier mit ihren englischen Bezeichnungen beschrieben. In einem deutschen VS Code zeigt die
-> Erweiterung deutsche Bezeichnungen, z. B. **Neue DMN-Regel erstellen** statt **New DMN Rule** oder **Eingaben aus**
-> statt **Inputs from**.
+> Erweiterung deutsche Bezeichnungen, z. B. **Neue DMN-Regel erstellen** statt **New DMN Rule** oder
+> **Entscheidungstabelle erstellen** statt **Create decision table**.
 
 ### 1. Installieren und konfigurieren
 
@@ -54,9 +54,9 @@ So ist die Demo aufgebaut:
 - **`dmn-rule-engine-editor`** (optional): der Editor für Regeln im Browser. Er ist ein eigenes Projekt, weil er groß
   ist (11 MB). Deployen Sie ihn überall dort, wo Regeln im Browser bearbeitet werden, auch für das Portal. Der Market
   installiert ihn mit der Demo.
-- **VS Code-Erweiterung *Axon Ivy DMN Rules*** (`dmn-rule-engine-vscode` in diesem Repository): bringt New DMN Rule
-  und die Ansicht DMN Rules. Installieren Sie sie neben der Erweiterung Axon Ivy Designer. Der Designer muss das
-  ausgewählte Prozesselement mit anderen Erweiterungen teilen.
+- **VS Code-Erweiterung *Axon Ivy DMN Rules*** (`dmn-rule-engine-vscode` in diesem Repository): bringt New DMN Rule.
+  Installieren Sie sie neben der Erweiterung Axon Ivy Designer. Damit eine Tabelle aus Ihren Datenklassen entsteht,
+  muss der Designer diese mit anderen Erweiterungen teilen.
 
 ### 2. DMN-Regel erstellen
 
@@ -84,7 +84,7 @@ VS Code verwenden Sie den
 1. Fügen Sie einen **BusinessRuleTask** hinzu (*Extensions › Program Elements*).
 2. Wählen Sie in der Maske eine **DMN decision**: `model › decision` oder `model › all decisions`. Die Auswahlliste
    zeigt die Entscheidungen aller `.dmn`-Dateien des Projekts mit ihren Eingaben und Ergebnissen.
-3. Klicken Sie auf **Rule Mapping**, um die Ansicht **DMN Rules** zu öffnen. Legen Sie fest:
+3. Legen Sie in der Maske unter **Mapping** fest:
    - **Inputs from**: das Objekt, aus dem die Eingaben gelesen werden (z. B. `in.invoice`, `in` oder eine
      Berechnung).
    - **Results to**: das Objekt, in das die Ergebnisse geschrieben werden (z. B. `in.invoice` oder `in`). Bleibt das
