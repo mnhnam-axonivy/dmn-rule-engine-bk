@@ -8,11 +8,11 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
+
+import org.apache.commons.io.file.PathUtils;
 
 import com.axonivy.utils.dmn.rule.engine.utils.FileCache;
 import com.axonivy.utils.dmn.rule.engine.utils.JsonUtils;
@@ -139,11 +139,8 @@ public final class VersionFiles {
     if (!Files.exists(folder)) {
       return;
     }
-    try (Stream<Path> paths = Files.walk(folder)) {
-      var deepestFirst = new ArrayList<>(paths.sorted(Comparator.reverseOrder()).toList());
-      for (Path path : deepestFirst) {
-        Files.delete(path);
-      }
+    try {
+      PathUtils.deleteDirectory(folder);
     } catch (IOException ex) {
       throw new UncheckedIOException(Errors.UNDELETABLE.formatted(folder), ex);
     }

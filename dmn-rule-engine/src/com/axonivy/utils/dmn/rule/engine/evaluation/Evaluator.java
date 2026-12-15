@@ -3,6 +3,8 @@ package com.axonivy.utils.dmn.rule.engine.evaluation;
 import java.util.LinkedHashMap;
 import java.util.List;
 
+import org.apache.commons.lang3.StringUtils;
+
 import com.axonivy.utils.dmn.rule.engine.engine.DmnResult;
 import com.axonivy.utils.dmn.rule.engine.engine.RuleEngineClient;
 import com.axonivy.utils.dmn.rule.engine.engine.entity.Message;
@@ -50,7 +52,7 @@ public final class Evaluator {
   private static EvaluateResponse one(Evaluated evaluated, String name, DmnResult result) {
     var decision = result.decision(name).orElseThrow(() -> RuleEngineApiException.of(
         RuleEngineApiException.DECISION_NOT_FOUND,
-        Errors.DECISION_NOT_FOUND.formatted(capitalized(evaluated.subject()), name, result.decisionNames())));
+        Errors.DECISION_NOT_FOUND.formatted(StringUtils.capitalize(evaluated.subject()), name, result.decisionNames())));
     if (!decision.succeeded()) {
       throw failed(evaluated, decision.messages());
     }
@@ -77,10 +79,6 @@ public final class Evaluator {
     String first = messages.stream().filter(Message::isError).map(Message::message).findFirst().orElse(Errors.UNKNOWN_ERROR);
     return RuleEngineApiException.of(RuleEngineApiException.EVALUATION_FAILED,
         Errors.EVALUATION_FAILED.formatted(evaluated.subject(), first), messages);
-  }
-
-  private static String capitalized(String subject) {
-    return Character.toUpperCase(subject.charAt(0)) + subject.substring(1);
   }
 
   private static String decisionName(String decision) {

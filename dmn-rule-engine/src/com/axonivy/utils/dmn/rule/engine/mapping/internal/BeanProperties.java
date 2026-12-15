@@ -8,9 +8,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+
+import org.apache.commons.lang3.StringUtils;
 
 import com.axonivy.utils.dmn.rule.engine.utils.TypeUtils;
 
@@ -110,7 +111,7 @@ public final class BeanProperties {
 
   private static Method setter(Class<?> beanClass, String name, Class<?> type) {
     try {
-      Method method = beanClass.getMethod("set" + capitalize(name), type);
+      Method method = beanClass.getMethod("set" + StringUtils.capitalize(name), type);
       return Modifier.isStatic(method.getModifiers()) ? null : method;
     } catch (NoSuchMethodException ex) {
       return null;
@@ -126,7 +127,7 @@ public final class BeanProperties {
   }
 
   private static Optional<Method> getter(Class<?> beanClass, String field) {
-    String suffix = capitalize(field);
+    String suffix = StringUtils.capitalize(field);
     for (String prefix : GETTER_PREFIXES) {
       try {
         Method method = beanClass.getMethod(prefix + suffix);
@@ -146,7 +147,7 @@ public final class BeanProperties {
     }
     String name = method.getName();
     String suffix = name.startsWith("get") ? name.substring(3) : name.substring(2);
-    return Optional.of(suffix.substring(0, 1).toLowerCase(Locale.ROOT) + suffix.substring(1));
+    return Optional.of(StringUtils.uncapitalize(suffix));
   }
 
   private static boolean isGetter(Method method) {
@@ -160,9 +161,5 @@ public final class BeanProperties {
     }
     return name.startsWith("is") && name.length() > 2
         && (method.getReturnType() == boolean.class || method.getReturnType() == Boolean.class);
-  }
-
-  private static String capitalize(String name) {
-    return name.substring(0, 1).toUpperCase(Locale.ROOT) + name.substring(1);
   }
 }

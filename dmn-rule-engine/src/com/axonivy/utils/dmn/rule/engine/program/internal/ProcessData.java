@@ -1,10 +1,8 @@
 package com.axonivy.utils.dmn.rule.engine.program.internal;
 
 import java.lang.reflect.Type;
-import java.util.Arrays;
 import java.util.Optional;
-
-import org.apache.commons.lang3.StringUtils;
+import java.util.regex.Pattern;
 
 import com.axonivy.utils.dmn.rule.engine.mapping.FieldLocator;
 import com.axonivy.utils.dmn.rule.engine.mapping.MappedType;
@@ -21,6 +19,8 @@ class ProcessData {
   /** The variable of the process data in IvyScript. */
   static final String VARIABLE = "in";
   private static final String RESULT = "result";
+  /** The variable and the names of fields, separated by dots. */
+  private static final Pattern FIELD_PATH = Pattern.compile(VARIABLE + "(\\.[A-Za-z_$][\\w$]*)+");
 
   private interface Errors {
     String UNREADABLE = "Cannot read the input field %s: %s";
@@ -83,28 +83,9 @@ class ProcessData {
     }
   }
 
-  /**
-   * @return whether the expression is a field of the process data, e.g. <code>in.member.purchaseAmount</code>: the
-   *         variable and the names of fields, separated by dots. Anything else is a calculation.
-   */
+  /** @return whether it is a field of the process data, e.g. <code>in.member.purchaseAmount</code>; else a calculation */
   private static boolean isFieldPath(String expression) {
-    String[] parts = StringUtils.splitPreserveAllTokens(expression, '.');
-    return parts != null && parts.length > 1 && VARIABLE.equals(parts[0])
-        && Arrays.stream(parts).skip(1).allMatch(ProcessData::isFieldName);
-  }
-
-  private static boolean isFieldName(String name) {
-    return !name.isEmpty() && isNameStart(name.charAt(0))
-        && name.chars().allMatch(character -> isNameStart(character) || isDigit(character));
-  }
-
-  private static boolean isNameStart(int character) {
-    return (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') || character == '_'
-        || character == '$';
-  }
-
-  private static boolean isDigit(int character) {
-    return character >= '0' && character <= '9';
+    return expression != null && FIELD_PATH.matcher(expression).matches();
   }
 
   /** Writes a result of the DMN engine to a field, converted to the type of the field. */

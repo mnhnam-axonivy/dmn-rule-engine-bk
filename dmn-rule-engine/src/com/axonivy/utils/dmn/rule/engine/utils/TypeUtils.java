@@ -1,7 +1,6 @@
 package com.axonivy.utils.dmn.rule.engine.utils;
 
 import java.lang.reflect.Modifier;
-import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.List;
 
@@ -13,13 +12,8 @@ public final class TypeUtils {
 
   /** @return e.g. List for <code>List&lt;String&gt;</code>; Object for a type without a class */
   public static Class<?> rawType(Type type) {
-    if (type instanceof Class<?> raw) {
-      return raw;
-    }
-    if (type instanceof ParameterizedType parameterized && parameterized.getRawType() instanceof Class<?> raw) {
-      return raw;
-    }
-    return Object.class;
+    Class<?> raw = type == null ? null : org.apache.commons.lang3.reflect.TypeUtils.getRawType(type, null);
+    return raw == null ? Object.class : raw;
   }
 
   /** @return whether the class belongs to the JDK, Jakarta or Axon Ivy */

@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
+import com.axonivy.utils.dmn.rule.engine.utils.JsonUtils;
 import com.axonivy.utils.dmn.rule.engine.version.entity.ModelVersion;
 import com.axonivy.utils.dmn.rule.engine.version.entity.VersionSource;
 import com.axonivy.utils.dmn.rule.engine.version.entity.VersionStatus;
@@ -39,20 +40,6 @@ public final class ModelIndex {
       return new ModelVersion(model, version, status, source, author, description, createdAt, effectiveDate,
           activatedBy, previousVersion, created);
     }
-
-    public Entry copy() {
-      var copy = new Entry();
-      copy.version = version;
-      copy.status = status;
-      copy.source = source;
-      copy.author = author;
-      copy.description = description;
-      copy.createdAt = createdAt;
-      copy.effectiveDate = effectiveDate;
-      copy.activatedBy = activatedBy;
-      copy.previousVersion = previousVersion;
-      return copy;
-    }
   }
 
   public static ModelIndex of(String model) {
@@ -62,9 +49,7 @@ public final class ModelIndex {
   }
 
   public ModelIndex copy() {
-    var copy = of(model);
-    versions.forEach(entry -> copy.versions.add(entry.copy()));
-    return copy;
+    return JsonUtils.mapper().convertValue(this, ModelIndex.class);
   }
 
   public Optional<Entry> find(int version) {
