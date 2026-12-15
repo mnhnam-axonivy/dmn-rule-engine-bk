@@ -1,10 +1,12 @@
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:f="jakarta.faces.core"
   xmlns:h="jakarta.faces.html" xmlns:ui="jakarta.faces.facelets" xmlns:p="primefaces">
 <h:body>
-  <ui:composition template="/layouts/demo-10.xhtml">
+  <ui:composition template="/layouts/frame-10-full-width.xhtml">
     <ui:define name="title">Invoice discount · Rule Engine Demo</ui:define>
     <ui:define name="content">
-      <h:form id="form">
+      <h:outputStylesheet name="layouts/styles/invoice-discount.css" />
+      <!-- the frame adds 1em of padding around it -->
+      <h:form id="form" styleClass="demo-content mx-auto pt-2 pb-5 text-color">
 
         <header class="flex flex-wrap justify-content-between align-items-start row-gap-3 column-gap-5 mb-3">
           <div>

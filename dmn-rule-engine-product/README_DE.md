@@ -45,18 +45,19 @@ So ist die Demo aufgebaut:
 
 ### 1. Installieren und konfigurieren
 
-- **`dmn-rule-engine`**: der Konnektor mit eingebauter DMN-Engine. Seine Variablen können Sie anpassen:
-
-  ```yaml
-  @variables.yaml@
-  ```
-
+- **`dmn-rule-engine`**: der Konnektor mit eingebauter DMN-Engine.
 - **`dmn-rule-engine-editor`** (optional): der Editor für Regeln im Browser. Er ist ein eigenes Projekt, weil er groß
   ist (11 MB). Deployen Sie ihn überall dort, wo Regeln im Browser bearbeitet werden, auch für das Portal. Der Market
   installiert ihn mit der Demo.
 - **VS Code-Erweiterung *Axon Ivy DMN Rules*** (`dmn-rule-engine-vscode` in diesem Repository): bringt New DMN Rule.
   Installieren Sie sie neben der Erweiterung Axon Ivy Designer. Damit eine Tabelle aus Ihren Datenklassen entsteht,
   muss der Designer diese mit anderen Erweiterungen teilen.
+
+Diese Variablen von `dmn-rule-engine` können Sie anpassen:
+
+```yaml
+@variables.yaml@
+```
 
 ### 2. DMN-Regel erstellen
 

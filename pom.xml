@@ -13,7 +13,7 @@
     <module>dmn-rule-engine-demo</module>
     <module>dmn-rule-engine-test</module>
     <module>dmn-rule-engine-product</module>
-    <!-- not Maven: dmn-rule-engine-vscode (pnpm) and docker-examples (Docker) -->
+    <!-- not Maven: dmn-rule-engine-vscode (pnpm) -->
   </modules>
 
   <scm>
