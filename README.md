@@ -239,15 +239,9 @@ The Portal side is not in this repository: it was built on the Axon Ivy Portal 1
   multi-select widget, the first selected entry is used.
 - **New DMN Rule**: a `.dmn` file is created in the menu of a project, Axon Ivy > New > New DMN Rule of the VS Code
   extension in `dmn-rule-engine-vscode/`. The Business Rule Task only selects decisions of existing files.
-- **A button, simulated**: the core team plans a button for the masks of program elements that runs a command of a VS
-  Code extension. Until the inscription API has it, the mask declares the label
-  `button: Rule Mapping | axonivy.dmn-rule-engine+dmnRuleEngine.showRuleMapping`, which the process editor of
-  mnhnam-axonivy/process-editor#2 shows as a button; the Designer of mnhnam-axonivy/vscode-designer#15 runs the
-  command with the element. Another process editor shows the label as text.
-- **The objects are chosen in a view of its own**: the inscription API builds the mask without the configuration of
-  the element, so the mask cannot list the inputs and results of the chosen decision. The DMN Rules view of the VS Code
-  extension does, next to the inscription: there the objects of the inputs and results are chosen, and each row shows
-  the field it finds by name. The mask holds the decision only.
+- **The objects are chosen in the mask**: **Inputs from** and **Results to** are script fields, as Map result to of
+  Smart Workflow. The inscription API builds the mask without the configuration of the element, so the mask is the
+  same for every decision; the entries of the decision dropdown list the inputs and results of each decision.
 - **Mapping by name**: each input reads the field of the input object with its name, each result fills the field of
   the output object with its name, as Map result to of Smart Workflow. An input without such a field stops the
   element, a result without an output object is not written. An element that chooses no object, e.g. one saved

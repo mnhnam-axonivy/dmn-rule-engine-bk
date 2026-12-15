@@ -37,7 +37,7 @@ public class RuleTaskExecutor {
 
   private interface Logs {
     String BY_NAME = "The Business Rule Task '%s' chooses no object for the inputs and results of %s: it finds them "
-        + "by name in the process data, as before. Choose the objects in its DMN Rules view.";
+        + "by name in the process data, as before. Choose the objects in its Inputs from and Results to.";
     String VERSION_NOT_REMEMBERED = "Rule engine: version %s of model '%s' not stored on the case: %s";
   }
 

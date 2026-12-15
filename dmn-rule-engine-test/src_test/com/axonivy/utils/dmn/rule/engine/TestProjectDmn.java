@@ -276,9 +276,9 @@ class TestProjectDmn {
     var ui = new RecordingUi();
     new BusinessRuleTask().editor(ui.ui());
 
-    assertThat(ui.groups).as("the decision: the objects of its inputs and results are chosen in the DMN Rules view")
-        .containsExactly(RuleTaskEditor.DECISION_GROUP);
-    assertThat(ui.labels).containsExactly(RuleTaskEditor.RULE_MAPPING_BUTTON, RuleTaskEditor.DECISION_HELP);
+    assertThat(ui.groups).as("the decision, then the objects of its inputs and results")
+        .containsExactly(RuleTaskEditor.DECISION_GROUP, RuleTaskEditor.MAPPING_GROUP);
+    assertThat(ui.labels).as("no text in the mapping group").containsExactly(RuleTaskEditor.DECISION_HELP);
     assertThat(ui.fields.get(0)).isEqualTo(Conf.DECISION);
     var decisions = ui.selects.get(Conf.DECISION);
     assertThat(decisions).extracting(SelectItem::id).contains(
@@ -296,7 +296,19 @@ class TestProjectDmn {
     assertThat(decisions).filteredOn(item -> item.description().contains(RuleTaskEditor.NOT_SUPPORTED))
         .as("a choice with a duration says that it is not supported").extracting(SelectItem::id)
         .contains("invoice-approval#dueDate", "invoice-approval").doesNotContain("invoice-approval#riskLevel");
+  }
 
-    assertThat(ui.fields).as("the same field for every decision").containsExactly(Conf.DECISION);
+  @Test
+  void inscriptionMask_choosesTheObjectsOfTheInputsAndResults() {
+    var ui = new RecordingUi();
+    new BusinessRuleTask().editor(ui.ui());
+
+    assertThat(ui.fields).as("the same fields for every decision").containsExactly(Conf.DECISION, Conf.INPUT, Conf.OUTPUT);
+    assertThat(ui.fieldLabels)
+        .containsEntry(Conf.INPUT, RuleTaskEditor.INPUT_LABEL)
+        .containsEntry(Conf.OUTPUT, RuleTaskEditor.OUTPUT_LABEL);
+    assertThat(ui.fieldTypes).as("an object of the process data, like Map result to of Smart Workflow")
+        .containsEntry(Conf.INPUT, Object.class)
+        .containsEntry(Conf.OUTPUT, Object.class);
   }
 }
