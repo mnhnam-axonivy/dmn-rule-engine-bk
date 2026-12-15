@@ -3,12 +3,12 @@ package com.axonivy.utils.dmn.rule.engine.jit;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
+import org.apache.commons.collections4.map.LRUMap;
 import org.kie.dmn.api.core.DMNMessage;
 import org.kie.dmn.api.core.DMNModel;
 import org.kie.dmn.api.core.DMNRuntime;
@@ -48,14 +48,7 @@ public final class JitDmnEngine implements DmnEngine {
   }
 
   /** LRU by content hash. */
-  private final Map<String, Compiled> compiled = Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
-    private static final long serialVersionUID = 1L;
-
-    @Override
-    protected boolean removeEldestEntry(Map.Entry<String, Compiled> eldest) {
-      return size() > COMPILED_FILES;
-    }
-  });
+  private final Map<String, Compiled> compiled = Collections.synchronizedMap(new LRUMap<>(COMPILED_FILES));
 
   private JitDmnEngine() {}
 
@@ -104,7 +97,7 @@ public final class JitDmnEngine implements DmnEngine {
       }
       return new Compiled(runtime, model);
     } catch (RuntimeException ex) {
-      throw RuleEngineApiException.badRequest(RuleEngineApiException.INVALID_MODEL,
+      throw RuleEngineApiException.of(RuleEngineApiException.INVALID_MODEL,
           Errors.UNREADABLE_MODEL.formatted(DmnMessages.readable(ex.getMessage())), null, ex);
     }
   }

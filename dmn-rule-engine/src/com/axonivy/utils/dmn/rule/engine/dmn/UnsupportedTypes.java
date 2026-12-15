@@ -27,9 +27,6 @@ public final class UnsupportedTypes {
     String THE_MODEL = "The model '%s'";
   }
 
-  /** The type of an input that the model does not declare. */
-  private static final MappedType NO_TYPE = new MappedType.Other(null);
-
   private UnsupportedTypes() {}
 
   /** @return every input and result of the model with a type that is not supported, in words; empty if there is none */
@@ -45,7 +42,7 @@ public final class UnsupportedTypes {
     var findings = new ArrayList<String>();
     Map<String, MappedType> inputTypes = info.inputMappedTypes();
     for (String input : inputs) {
-      inputTypes.getOrDefault(input, NO_TYPE).unsupported()
+      inputTypes.getOrDefault(input, MappedType.NO_TYPE).unsupported()
           .ifPresent(why -> findings.add(Findings.INPUT.formatted(input, why)));
     }
     for (var decision : decisions) {
@@ -64,7 +61,7 @@ public final class UnsupportedTypes {
   public static void refuse(String model, DmnModelInfo info) {
     List<String> findings = info == null ? List.of() : of(info);
     if (!findings.isEmpty()) {
-      throw RuleEngineApiException.badRequest(RuleEngineApiException.UNSUPPORTED_TYPE,
+      throw RuleEngineApiException.of(RuleEngineApiException.UNSUPPORTED_TYPE,
           summary(Summaries.THE_MODEL.formatted(model), findings), findings.stream().map(Message::error).toList(), null);
     }
   }

@@ -23,12 +23,12 @@ record ProjectModel(ProjectDmnFiles.DmnFile file, String location, DmnModelInfo 
     String NO_RELATIVE_PATH = "Business Rule Task: %s is shown with its project";
   }
 
-  String name() {
+  public String name() {
     return file.model();
   }
 
   /** @return the models of the project; none if its files cannot be listed, so the mask still opens */
-  static List<ProjectModel> of(Project project) {
+  public static List<ProjectModel> of(Project project) {
     var models = new ArrayList<ProjectModel>();
     try {
       for (var file : ProjectDmnFiles.list(project)) {

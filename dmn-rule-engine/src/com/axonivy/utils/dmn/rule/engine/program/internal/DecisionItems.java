@@ -20,7 +20,7 @@ final class DecisionItems {
 
   private DecisionItems() {}
 
-  static List<SelectItem> of(List<ProjectModel> models) {
+  public static List<SelectItem> of(List<ProjectModel> models) {
     var items = new ArrayList<SelectItem>();
     for (var model : models) {
       DmnModelInfo info = model.info();

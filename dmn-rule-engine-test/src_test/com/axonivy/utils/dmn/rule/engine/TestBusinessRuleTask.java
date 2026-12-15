@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 
 import com.axonivy.utils.dmn.rule.engine.RuleEngineConfig.Var;
 import com.axonivy.utils.dmn.rule.engine.program.internal.RuleErrors;
-import com.axonivy.utils.dmn.rule.engine.program.internal.RuleTaskExecutor;
 import com.axonivy.utils.dmn.rule.engine.test.Address;
 import com.axonivy.utils.dmn.rule.engine.test.Customer;
 import com.axonivy.utils.dmn.rule.engine.test.Recommendation;
@@ -454,7 +453,7 @@ class TestBusinessRuleTask {
 
   static Integer decidedBy(ExecutionResult execution, String model) {
     String version = execution.workflow().activeCase().customFields()
-        .stringField(RuleTaskExecutor.VERSION_FIELD_PREFIX + model).getOrNull();
+        .stringField(BusinessRuleTask.VERSION_FIELD_PREFIX + model).getOrNull();
     return version == null ? null : Integer.valueOf(version);
   }
 

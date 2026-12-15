@@ -1,7 +1,6 @@
 package com.axonivy.utils.dmn.rule.engine.mapping;
 
 import java.lang.reflect.Array;
-import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.math.BigDecimal;
@@ -16,6 +15,8 @@ import java.util.Optional;
 
 import com.axonivy.utils.dmn.rule.engine.mapping.internal.BeanProperties;
 import com.axonivy.utils.dmn.rule.engine.mapping.internal.Temporals;
+import com.axonivy.utils.dmn.rule.engine.utils.FieldPathUtils;
+import com.axonivy.utils.dmn.rule.engine.utils.TypeUtils;
 
 /**
  * Converts between process data and the JSON values of the DMN engine: texts, numbers, truth values, dates and times
@@ -30,7 +31,7 @@ public final class ValueConverter {
 
   private interface Errors {
     String UNSUPPORTED_FIELD = "the field%s has the type %s. Supported are " + DmnType.JAVA_NAMES + ".";
-    String UNSUPPORTED_TYPE = "the model declares a type that is not supported%s";
+    String UNSUPPORTED_TYPE = "the model declares the type %s, which is not supported%s";
     String MISMATCH = "The value '%s' (%s) cannot be converted to %s%s";
     String NO_FIELD = "the data class %s has no field '%s'%s";
     String NOT_CREATED = "Cannot create an object of the data class %s: %s";
@@ -47,7 +48,7 @@ public final class ValueConverter {
     private final String actual;
 
     WrongType(String path, String declared, Object value) {
-      super(Errors.WRONG_TYPE.formatted(declared, at(path), value.getClass().getSimpleName()));
+      super(Errors.WRONG_TYPE.formatted(declared, FieldPathUtils.at(path), value.getClass().getSimpleName()));
       this.path = path;
       this.declared = declared;
       this.actual = value.getClass().getSimpleName();
@@ -91,7 +92,8 @@ public final class ValueConverter {
       case MappedType.Value simple -> valueToJson(value, simple.type(), path);
       case MappedType.Structure structure -> structureToJson(value, structure, path);
       case MappedType.ListOf list -> listToJson(value, list, path);
-      case MappedType.Other _ -> throw new IllegalArgumentException(Errors.UNSUPPORTED_TYPE.formatted(at(path)));
+      case MappedType.Other other ->
+        throw new IllegalArgumentException(Errors.UNSUPPORTED_TYPE.formatted(other.signature(), FieldPathUtils.at(path)));
     };
   }
 
@@ -108,12 +110,12 @@ public final class ValueConverter {
 
   /** The components the structure declares, each from the field of the same name. */
   private static Map<String, Object> structureToJson(Object value, MappedType.Structure structure, String path) {
-    if (!(value instanceof Map<?, ?>) && !isDataClass(value.getClass())) {
+    if (!(value instanceof Map<?, ?>) && !TypeUtils.isDataClass(value.getClass())) {
       throw new WrongType(path, structure.label(), value);
     }
     var json = new LinkedHashMap<String, Object>();
     structure.components().forEach((name, type) -> {
-      String componentPath = path.isEmpty() ? name : path + "." + name;
+      String componentPath = FieldPathUtils.join(path, name);
       json.put(name, toJson(component(value, name, componentPath), type, componentPath));
     });
     return json;
@@ -125,7 +127,7 @@ public final class ValueConverter {
     }
     return BeanProperties.find(value.getClass(), name)
         .orElseThrow(() -> new IllegalArgumentException(
-            Errors.NO_FIELD.formatted(value.getClass().getSimpleName(), name, at(path))))
+            Errors.NO_FIELD.formatted(value.getClass().getSimpleName(), name, FieldPathUtils.at(path))))
         .read(value);
   }
 
@@ -133,7 +135,7 @@ public final class ValueConverter {
     List<Object> items = items(value).orElseThrow(() -> new WrongType(path, list.label(), value));
     var json = new ArrayList<Object>();
     for (int index = 0; index < items.size(); index++) {
-      json.add(toJson(items.get(index), list.element(), path + "[" + index + "]"));
+      json.add(toJson(items.get(index), list.element(), FieldPathUtils.element(path, index)));
     }
     return json;
   }
@@ -163,7 +165,7 @@ public final class ValueConverter {
   }
 
   private static Object fromJson(Object json, Type target, String path) {
-    Class<?> raw = rawType(target);
+    Class<?> raw = TypeUtils.rawType(target);
     if (Collection.class.isAssignableFrom(raw)) {
       return listFromJson(json, target, raw, path);
     }
@@ -171,7 +173,7 @@ public final class ValueConverter {
     if (type.isPresent()) {
       return valueFromJson(json, type.get(), raw, path);
     }
-    if (isDataClass(raw)) {
+    if (TypeUtils.isDataClass(raw)) {
       return dataClassFromJson(json, raw, path);
     }
     throw unsupportedField(target, path);
@@ -211,9 +213,9 @@ public final class ValueConverter {
     }
     var values = new ArrayList<Object>();
     for (int index = 0; index < items.size(); index++) {
-      values.add(fromJson(items.get(index), element, path + "[" + index + "]"));
+      values.add(fromJson(items.get(index), element, FieldPathUtils.element(path, index)));
     }
-    return ivyList ? ivyList(rawType(element), values) : values;
+    return ivyList ? ivyList(TypeUtils.rawType(element), values) : values;
   }
 
   @SuppressWarnings("unchecked")
@@ -232,9 +234,9 @@ public final class ValueConverter {
     Object object = newObject(dataClass);
     for (var entry : entries.entrySet()) {
       String name = String.valueOf(entry.getKey());
-      String componentPath = path.isEmpty() ? name : path + "." + name;
+      String componentPath = FieldPathUtils.join(path, name);
       var property = BeanProperties.find(dataClass, name).orElseThrow(() -> new IllegalArgumentException(
-          Errors.NO_FIELD.formatted(dataClass.getSimpleName(), name, at(componentPath))));
+          Errors.NO_FIELD.formatted(dataClass.getSimpleName(), name, FieldPathUtils.at(componentPath))));
       property.write(object, fromJson(entry.getValue(), property.type(), componentPath));
     }
     return object;
@@ -250,17 +252,11 @@ public final class ValueConverter {
 
   /** @return whether a field of the type can take a result: a value, a data class or a list of them */
   static boolean isMapped(Type type) {
-    Class<?> raw = rawType(type);
+    Class<?> raw = TypeUtils.rawType(type);
     if (Collection.class.isAssignableFrom(raw)) {
       return type instanceof ParameterizedType parameterized && isMapped(parameterized.getActualTypeArguments()[0]);
     }
-    return DmnType.ofJava(type).isPresent() || isDataClass(raw);
-  }
-
-  /** @return whether it is a data class of a project: no class of the JDK or of Axon Ivy, no enum, no interface */
-  static boolean isDataClass(Class<?> type) {
-    return !type.isPrimitive() && !type.isEnum() && !type.isArray() && !type.isInterface()
-        && !Modifier.isAbstract(type.getModifiers()) && !BeanProperties.isFrameworkClass(type);
+    return DmnType.ofJava(type).isPresent() || TypeUtils.isDataClass(raw);
   }
 
   /** @throws ArithmeticException if the number has decimals or is too large for a whole number type */
@@ -309,23 +305,8 @@ public final class ValueConverter {
     }
   }
 
-  static Class<?> rawType(Type type) {
-    if (type instanceof Class<?> raw) {
-      return raw;
-    }
-    if (type instanceof ParameterizedType parameterized && parameterized.getRawType() instanceof Class<?> raw) {
-      return raw;
-    }
-    return Object.class;
-  }
-
   private static String simpleName(Type type) {
     return type instanceof Class<?> raw ? raw.getSimpleName() : type.getTypeName();
-  }
-
-  /** @return where in a value, for a message: <code> in 'customer.birthday'</code>; nothing for the value itself */
-  private static String at(String path) {
-    return path.isEmpty() ? "" : " in '" + path + "'";
   }
 
   private static IllegalArgumentException unsupportedField(Type type, String path) {
@@ -335,6 +316,6 @@ public final class ValueConverter {
 
   private static IllegalArgumentException mismatch(Object json, Type type, String path, Exception cause) {
     return new IllegalArgumentException(
-        Errors.MISMATCH.formatted(json, json.getClass().getSimpleName(), simpleName(type), at(path)), cause);
+        Errors.MISMATCH.formatted(json, json.getClass().getSimpleName(), simpleName(type), FieldPathUtils.at(path)), cause);
   }
 }

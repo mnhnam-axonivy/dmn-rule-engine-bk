@@ -12,7 +12,7 @@ import com.axonivy.utils.dmn.rule.engine.mapping.MappedType;
 
 /**
  * What a .dmn file offers: its decisions, the inputs each decision needs and the results it gives.
- * Read with the XML parser of the JDK, without a DMN engine, see {@link DmnModelParser}.
+ * Read from the DMN model of Apache KIE, without evaluating anything, see {@link DmnModelParser}.
  */
 public record DmnModelInfo(String name, String namespace, List<Input> inputs, List<Decision> decisions) {
 

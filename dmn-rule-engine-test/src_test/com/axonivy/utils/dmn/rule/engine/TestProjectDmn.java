@@ -1,6 +1,7 @@
 package com.axonivy.utils.dmn.rule.engine;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import java.io.IOException;
@@ -160,6 +161,29 @@ class TestProjectDmn {
         .as("a table with several output columns gives the entries of a structure")
         .isEqualTo("nextStep (string), fourEyes (boolean)");
     assertThat(DmnModelInfo.describeOutputs(info.decision("dueDate").orElseThrow())).isEqualTo("dueDate (date)");
+  }
+
+  /** The prefix of a type does not count, on a variable and in an item definition: feel:date is a date. */
+  @Test
+  void typeWithAPrefix() {
+    String validity = TestStore.structure("tValidity", "until:date")
+        .replace("<typeRef>date</typeRef>", "<typeRef>feel:date</typeRef>");
+    String model = TestStore.withTypes(TestStore.dmn("offers", "offer", "valid:tValidity"), validity)
+        .replace("typeRef=\"string\"", "typeRef=\"feel:string\"");
+
+    DmnModelInfo info = DmnModelInfo.parse(model);
+
+    assertThat(info.inputs().get(0).mappedType().signature()).isEqualTo("structure(until: date)");
+    assertThat(info.decision("offer").orElseThrow().outputs()).extracting(DmnModelInfo.Output::type)
+        .containsExactly("string");
+  }
+
+  /** Apache KIE logs why, with a stack trace: so only one file here. */
+  @Test
+  void fileTheEngineCannotRead() {
+    assertThatThrownBy(() -> DmnModelInfo.parse("<html/>")).isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("The DMN engine cannot read this file");
+    assertThat(DmnModelInfo.tryParse("<html/>")).isEmpty();
   }
 
   /**

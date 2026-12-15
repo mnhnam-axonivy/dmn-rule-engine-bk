@@ -86,7 +86,7 @@ Everything is under `com.axonivy.utils.dmn.rule.engine`.
 | `mapping` | Process data and DMN values: types, conversion, fields found by name |
 | `portal` | `RuleManagement`, the bridge to the Portal |
 | `program/internal` | The Business Rule Task: its mask, its configuration (`Conf`), input and result mapping |
-| `utils` | `JsonUtils`, `IvyVar` |
+| `utils` | What several packages share: `JsonUtils`, `DmnUtils`, `TypeUtils`, `FieldPathUtils`, `FileCache`, `IvyVar` |
 
 ## The DMN engine
 
@@ -107,8 +107,7 @@ engine: external engines are not supported.
 - `evaluation.Evaluator` evaluates a stored version: it hands the DMN file of the version to the engine, keeps the
   decision that was asked for and answers `EvaluateResponse`, or `DECISION_NOT_FOUND` and `EVALUATION_FAILED`.
 - Tests replace the DMN engine by `MockDmnEngine` of the test project (`RuleEngine.engine(...)`), which answers in
-  the JSON of the executor, or by `MockDecisionService` (`RuleEngine.decisionService(...)`). `MockJitRunner` and
-  `MockDecisionService` also serve the endpoints of the two containers, for the REST clients.
+  the JSON of the executor.
 
 ### The jars of Apache KIE
 

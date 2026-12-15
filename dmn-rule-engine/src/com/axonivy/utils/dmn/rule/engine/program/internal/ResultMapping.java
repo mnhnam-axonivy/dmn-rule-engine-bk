@@ -1,6 +1,5 @@
 package com.axonivy.utils.dmn.rule.engine.program.internal;
 
-import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -12,7 +11,7 @@ import com.axonivy.utils.dmn.rule.engine.dmn.DmnModelInfo;
 import com.axonivy.utils.dmn.rule.engine.mapping.DmnType;
 import com.axonivy.utils.dmn.rule.engine.mapping.FeelNames;
 import com.axonivy.utils.dmn.rule.engine.mapping.MappedType;
-import com.axonivy.utils.dmn.rule.engine.mapping.StructureFit;
+import com.axonivy.utils.dmn.rule.engine.utils.TypeUtils;
 
 import ch.ivyteam.ivy.environment.Ivy;
 
@@ -46,9 +45,6 @@ final class ResultMapping {
         + "do not fill completely: %s.";
   }
 
-  /** The type of a result that the model does not declare. */
-  private static final MappedType NO_TYPE = new MappedType.Other(null);
-
   /**
    * Where a result goes.
    *
@@ -61,14 +57,14 @@ final class ResultMapping {
   private final RuleSelection selection;
   private final DmnModelInfo info;
 
-  ResultMapping(RuleTaskElement element, RuleSelection selection, DmnModelInfo info) {
+  public ResultMapping(RuleTaskElement element, RuleSelection selection, DmnModelInfo info) {
     this.element = element;
     this.selection = selection;
     this.info = info;
   }
 
   /** @return whether the element chooses the object of the results */
-  boolean mapped() {
+  public boolean mapped() {
     return element.mapping(Conf.OUTPUT) != null;
   }
 
@@ -78,7 +74,7 @@ final class ResultMapping {
    *
    * @return none if the element chooses no object
    */
-  List<Target> targets(ProcessData data) {
+  public List<Target> targets(ProcessData data) {
     String object = element.mapping(Conf.OUTPUT);
     if (object == null) {
       return List.of();
@@ -115,7 +111,7 @@ final class ResultMapping {
    * @param targets where the results go, see {@link #targets}
    * @param results the results of the evaluated decisions by their names
    */
-  void write(List<Target> targets, Map<String, Object> results, ProcessData data) {
+  public void write(List<Target> targets, Map<String, Object> results, ProcessData data) {
     if (targets.isEmpty()) {
       Ivy.log().warn(Logs.NOTHING_WRITTEN.formatted(element.name(), selection.described()));
       return;
@@ -134,7 +130,7 @@ final class ResultMapping {
       return outputs.get(0).mappedType();
     }
     if (outputs.isEmpty()) {
-      return NO_TYPE;
+      return MappedType.NO_TYPE;
     }
     var row = new MappedType.Structure(null);
     outputs.forEach(output -> row.addComponent(output.name(), output.mappedType()));
@@ -143,8 +139,7 @@ final class ResultMapping {
 
   /** @return whether the object can be a result itself: a value or a list, no data class with fields */
   private static boolean holdsItself(Type object) {
-    Type raw = object instanceof ParameterizedType parameterized ? parameterized.getRawType() : object;
-    return DmnType.ofJava(object).isPresent() || raw instanceof Class<?> type && Collection.class.isAssignableFrom(type);
+    return DmnType.ofJava(object).isPresent() || Collection.class.isAssignableFrom(TypeUtils.rawType(object));
   }
 
   private static Optional<Type> field(ProcessData data, String object, String name) {
@@ -156,20 +151,11 @@ final class ResultMapping {
   }
 
   private void check(Target target) {
-    MappedType type = target.type();
-    if (!(type instanceof MappedType.Structure || type instanceof MappedType.ListOf)) {
-      return;
-    }
     String result = target.entry() == null ? target.decision() : target.entry();
-    var fit = StructureFit.of(type, target.field());
-    if (!fit.fits()) {
-      throw RuleErrors.mapping(Errors.NOT_FITTING.formatted(result, target.decision(), target.expression(),
-          String.join("; ", fit.errors()), element.name()));
-    }
-    if (!fit.warnings().isEmpty()) {
-      Warnings.once(Logs.NOT_FILLED.formatted(element.name(), result, target.decision(), target.expression(),
-          String.join("; ", fit.warnings())));
-    }
+    MappingChecks.fits(target.type(), target.field(),
+        errors -> Errors.NOT_FITTING.formatted(result, target.decision(), target.expression(), errors, element.name()),
+        warnings -> Logs.NOT_FILLED.formatted(element.name(), result, target.decision(), target.expression(),
+            warnings));
   }
 
   /** @return the entries of the one row a structure result is; none if no rule matched */

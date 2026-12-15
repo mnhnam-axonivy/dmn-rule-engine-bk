@@ -8,6 +8,10 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
+
+import org.kie.dmn.feel.lang.types.BuiltInType;
+import org.kie.dmn.feel.util.BuiltInTypeUtils;
 
 import ch.ivyteam.ivy.scripting.objects.Date;
 import ch.ivyteam.ivy.scripting.objects.DateTime;
@@ -40,21 +44,18 @@ import ch.ivyteam.ivy.scripting.objects.Time;
  */
 public enum DmnType {
 
-  STRING("string", String.class),
-  BOOLEAN("boolean", Boolean.class),
-  NUMBER("number", Number.class),
-  DATE("date", null),
-  TIME("time", null),
-  DATE_AND_TIME("date and time", null);
+  STRING(BuiltInType.STRING),
+  BOOLEAN(BuiltInType.BOOLEAN),
+  NUMBER(BuiltInType.NUMBER),
+  DATE(BuiltInType.DATE),
+  TIME(BuiltInType.TIME),
+  DATE_AND_TIME(BuiltInType.DATE_TIME);
 
   /** The supported types as a .dmn file names them, for a message. */
   public static final String DMN_NAMES = "string, number, boolean, date, time, date and time, structures and lists";
   /** The supported types as process data has them, for a message. */
   public static final String JAVA_NAMES = "String, Boolean, Number (Integer, Long, Double, BigDecimal and the like), "
       + "Date, Time, DateTime, java.util.Date, LocalDate, LocalTime, LocalDateTime, data classes and lists";
-
-  /** DMN 1.1 named a date and time so. */
-  private static final String DATE_AND_TIME_ALIAS = "dateTime";
 
   private static final Set<Class<?>> BOOLEANS = Set.of(Boolean.class, boolean.class);
   private static final Set<Class<?>> NUMBERS = Set.of(
@@ -65,25 +66,15 @@ public enum DmnType {
   private static final Set<Class<?>> TIMES = Set.of(Time.class, LocalTime.class);
   private static final Set<Class<?>> DATES_AND_TIMES = Set.of(DateTime.class, java.util.Date.class, LocalDateTime.class);
 
-  private final String dmnName;
-  private final Class<?> ivyType;
+  private final BuiltInType feelType;
 
-  DmnType(String dmnName, Class<?> ivyType) {
-    this.dmnName = dmnName;
-    this.ivyType = ivyType;
+  DmnType(BuiltInType feelType) {
+    this.feelType = feelType;
   }
 
   /** @return the name of the type in a .dmn file, e.g. <code>number</code> */
   public String dmnName() {
-    return dmnName;
-  }
-
-  /**
-   * @return the Ivy type that takes every value of this type: the mask of the Business Rule Task requires it. Null if
-   *         process data of several types fits, e.g. a Date or a LocalDate for a date.
-   */
-  public Class<?> ivyType() {
-    return ivyType;
+    return feelType.getName();
   }
 
   /** @return whether it is a date, a time or a date and time */
@@ -96,15 +87,8 @@ public enum DmnType {
    * @return the type of that name; empty for every other type, also for none and for Any
    */
   public static Optional<DmnType> ofDmn(String name) {
-    if (DATE_AND_TIME_ALIAS.equals(name)) {
-      return Optional.of(DATE_AND_TIME);
-    }
-    for (DmnType type : values()) {
-      if (type.dmnName.equals(name)) {
-        return Optional.of(type);
-      }
-    }
-    return Optional.empty();
+    var feelType = BuiltInTypeUtils.determineTypeFromName(name);
+    return Stream.of(values()).filter(type -> type.feelType == feelType).findFirst();
   }
 
   /**

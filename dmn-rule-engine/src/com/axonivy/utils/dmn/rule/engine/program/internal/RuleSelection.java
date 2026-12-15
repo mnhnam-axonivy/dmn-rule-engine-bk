@@ -18,7 +18,6 @@ record RuleSelection(String model, String decision) {
         + ".dmn file with Axon Ivy > New > DMN Rule in the menu of the project and select its decision.";
     String NO_DECISION = "%s has no decision '%s'. Its decisions are: %s";
     String VERSION = "Version %d of model '%s'";
-    String FILE = "The file of model '%s'";
   }
 
   private interface Logs {
@@ -28,7 +27,7 @@ record RuleSelection(String model, String decision) {
   /** Legacy dropdown value of 'New DMN...'. */
   private static final String NEW_DMN = "#create";
 
-  static RuleSelection of(RuleTaskElement element) {
+  public static RuleSelection of(RuleTaskElement element) {
     List<String> selected = element.selectedDecisions();
     String value = selected.isEmpty() ? "" : StringUtils.trimToEmpty(selected.get(0));
     if (value.isEmpty()) {
@@ -46,26 +45,22 @@ record RuleSelection(String model, String decision) {
     return new RuleSelection(model.trim(), decision);
   }
 
-  String described() {
+  public String described() {
     return decision == null ? "the model '" + model + "'" : "the decision '" + decision + "' in model '" + model + "'";
   }
 
-  List<DmnModelInfo.Decision> decisions(DmnModelInfo info) {
+  public List<DmnModelInfo.Decision> decisions(DmnModelInfo info) {
     return decision == null ? info.decisions() : info.decision(decision).map(List::of).orElse(List.of());
   }
 
   /** A rule owner's active version may need other inputs than the project file. */
-  List<String> inputNames(ModelVersion version, DmnModelInfo info) {
-    return inputNames(Errors.VERSION.formatted(version.version(), model), info);
-  }
-
-  private List<String> inputNames(String source, DmnModelInfo info) {
+  public List<String> inputNames(ModelVersion version, DmnModelInfo info) {
     if (decision == null) {
       return info.inputNames();
     }
     return info.decision(decision)
         .map(DmnModelInfo.Decision::requiredInputs)
-        .orElseThrow(() -> new IllegalArgumentException(
-            Errors.NO_DECISION.formatted(source, decision, info.decisionNames())));
+        .orElseThrow(() -> new IllegalArgumentException(Errors.NO_DECISION.formatted(
+            Errors.VERSION.formatted(version.version(), model), decision, info.decisionNames())));
   }
 }

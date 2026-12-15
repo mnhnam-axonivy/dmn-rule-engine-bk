@@ -19,6 +19,7 @@ import com.axonivy.utils.dmn.rule.engine.dmn.ProjectDmnFiles.DmnFile;
 import com.axonivy.utils.dmn.rule.engine.dmn.UnsupportedTypes;
 import com.axonivy.utils.dmn.rule.engine.engine.entity.Message;
 import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineApiException;
+import com.axonivy.utils.dmn.rule.engine.portal.RuleManagementAnswer.Keys;
 import com.axonivy.utils.dmn.rule.engine.portal.internal.RuleManagementAnswers;
 import com.axonivy.utils.dmn.rule.engine.version.ModelDeployer;
 import com.axonivy.utils.dmn.rule.engine.version.VersionStore;
@@ -27,7 +28,6 @@ import com.axonivy.utils.dmn.rule.engine.version.entity.RegisterVersionRequest;
 import com.axonivy.utils.dmn.rule.engine.version.entity.VersionSource;
 import com.axonivy.utils.dmn.rule.engine.version.entity.VersionStatus;
 
-import ch.ivyteam.ivy.application.app.Application;
 import ch.ivyteam.ivy.environment.Ivy;
 
 /**
@@ -55,10 +55,6 @@ public final class RuleManagement {
   }
 
   private interface Info {
-    String EDITOR_LINK = "editorLink";
-    String ENGINE = "engine";
-    String ENGINE_DESCRIPTION = "engineDescription";
-    String EDITABLE = "editable";
     String INTERNAL_JIT = "INTERNAL_JIT";
     String INTERNAL_JIT_DESCRIPTION = "the internal JIT executor";
   }
@@ -76,10 +72,10 @@ public final class RuleManagement {
    */
   public static RuleManagementAnswer info() {
     var info = new LinkedHashMap<String, Object>();
-    info.put(Info.EDITOR_LINK, editorLink());
-    info.put(Info.ENGINE, Info.INTERNAL_JIT);
-    info.put(Info.ENGINE_DESCRIPTION, Info.INTERNAL_JIT_DESCRIPTION);
-    info.put(Info.EDITABLE, true);
+    info.put(Keys.EDITOR_LINK, editorLink());
+    info.put(Keys.ENGINE, Info.INTERNAL_JIT);
+    info.put(Keys.ENGINE_DESCRIPTION, Info.INTERNAL_JIT_DESCRIPTION);
+    info.put(Keys.EDITABLE, true);
     return new RuleManagementAnswer(info, null);
   }
 
@@ -137,7 +133,7 @@ public final class RuleManagement {
       var store = VersionStore.current();
       boolean versionGiven = version != null && version.intValue() > 0;
       if (!versionGiven && !store.exists(model)) {
-        var file = projectFile(model).orElseThrow(() -> RuleEngineApiException.notFound(
+        var file = projectFile(model).orElseThrow(() -> RuleEngineApiException.of(
             RuleEngineApiException.MODEL_NOT_FOUND, Errors.NO_MODEL.formatted(model)));
         return RuleManagementAnswers.content(model, null, ProjectDmnFiles.load(file).content(), file.project());
       }
@@ -166,7 +162,7 @@ public final class RuleManagement {
   public static RuleManagementAnswer save(String model, String dmn, String author, String description, Boolean activate) {
     return answer(() -> {
       if (StringUtils.isBlank(model) || StringUtils.isBlank(dmn)) {
-        throw RuleEngineApiException.badRequest(RuleEngineApiException.INVALID_REQUEST, Errors.NO_NAME_OR_DMN);
+        throw RuleEngineApiException.of(RuleEngineApiException.INVALID_REQUEST, Errors.NO_NAME_OR_DMN);
       }
       List<String> changes = fieldChanges(projectInfo(model), DmnModelInfo.tryParse(dmn).orElse(null));
       var stored = ModelDeployer.register(RuleEngine.client(), VersionStore.current(), model,
@@ -208,7 +204,7 @@ public final class RuleManagement {
 
   private static int required(String model, Integer version) {
     if (version == null || version.intValue() <= 0) {
-      throw RuleEngineApiException.badRequest(RuleEngineApiException.INVALID_REQUEST, Errors.WHICH_VERSION.formatted(model));
+      throw RuleEngineApiException.of(RuleEngineApiException.INVALID_REQUEST, Errors.WHICH_VERSION.formatted(model));
     }
     return version.intValue();
   }
@@ -223,7 +219,7 @@ public final class RuleManagement {
     UnsupportedTypes.refuse(version.model(), info);
     List<String> changes = fieldChanges(projectInfo(version.model()), info);
     if (!changes.isEmpty()) {
-      throw RuleEngineApiException.conflict(RuleEngineApiException.FIELDS_CHANGED,
+      throw RuleEngineApiException.of(RuleEngineApiException.FIELDS_CHANGED,
           Errors.NOT_LIVE.formatted(version.version(), version.model(), String.join("; ", changes)),
           changes.stream().map(change -> new Message(Message.WARN, change, null, null)).toList());
     }
@@ -257,12 +253,7 @@ public final class RuleManagement {
   /** The first project with a model wins. */
   private static List<DmnFile> projectFiles() {
     try {
-      var files = new ArrayList<DmnFile>();
-      Application.current().projects().all()
-          .flatMap(project -> ProjectDmnFiles.filesOf(project).stream())
-          .filter(file -> files.stream().noneMatch(known -> known.model().equals(file.model())))
-          .forEach(files::add);
-      return files;
+      return ProjectDmnFiles.listOfApplication();
     } catch (RuntimeException ex) {
       Ivy.log().warn(Logs.UNLISTABLE_FILES, ex);
       return List.of();

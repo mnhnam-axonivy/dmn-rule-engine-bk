@@ -1,23 +1,21 @@
 package com.axonivy.utils.dmn.rule.engine.demo;
 
-import java.io.IOException;
-import java.io.StringReader;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.parsers.ParserConfigurationException;
-
-import org.w3c.dom.Document;
-import org.w3c.dom.Element;
-import org.w3c.dom.Node;
-import org.xml.sax.InputSource;
-import org.xml.sax.SAXException;
+import org.apache.commons.lang3.StringUtils;
+import org.kie.dmn.model.api.Decision;
+import org.kie.dmn.model.api.DecisionRule;
+import org.kie.dmn.model.api.DecisionTable;
+import org.kie.dmn.model.api.Definitions;
+import org.kie.dmn.model.api.HitPolicy;
+import org.kie.dmn.model.api.InputClause;
 
 import com.axonivy.utils.dmn.rule.engine.dmn.ProjectDmnFiles;
+import com.axonivy.utils.dmn.rule.engine.utils.DmnUtils;
 import com.axonivy.utils.dmn.rule.engine.version.VersionStore;
 
 import ch.ivyteam.ivy.application.project.Project;
@@ -104,36 +102,22 @@ public final class DiscountTable {
   }
 
   public static Table read(String dmn, String decision) {
-    Element table = decisionTable(parse(dmn), decision);
-    var inputs = new ArrayList<String>();
-    var expressions = new ArrayList<String>();
-    var outputs = new ArrayList<String>();
+    DecisionTable table = decisionTable(definitions(dmn), decision);
+    List<String> expressions = table.getInput().stream().map(DiscountTable::expression).toList();
+    List<String> inputs = table.getInput().stream()
+        .map(input -> StringUtils.defaultIfEmpty(input.getLabel(), expression(input))).toList();
+    List<String> outputs = table.getOutput().stream()
+        .map(output -> StringUtils.defaultIfEmpty(output.getName(), StringUtils.defaultIfEmpty(output.getLabel(), "")))
+        .toList();
     var rules = new ArrayList<RuleRow>();
-    for (Element child : children(table)) {
-      switch (child.getLocalName()) {
-        case "input" -> {
-          expressions.add(text(child));
-          inputs.add(child.getAttribute("label").isEmpty() ? text(child) : child.getAttribute("label"));
-        }
-        case "output" -> outputs.add(child.getAttribute("name").isEmpty() ? child.getAttribute("label") : child.getAttribute("name"));
-        case "rule" -> rules.add(rule(child, rules.size() + 1));
-        default -> { /* annotations */ }
-      }
-    }
-    String hitPolicy = table.getAttribute("hitPolicy").isEmpty() ? "UNIQUE" : table.getAttribute("hitPolicy");
-    return new Table(decision, hitPolicy, inputs, expressions, outputs, rules);
+    table.getRule().forEach(rule -> rules.add(rule(rule, rules.size() + 1)));
+    HitPolicy hitPolicy = table.getHitPolicy() == null ? HitPolicy.UNIQUE : table.getHitPolicy();
+    return new Table(decision, hitPolicy.value(), inputs, expressions, outputs, rules);
   }
 
-  private static RuleRow rule(Element rule, int number) {
-    var inputs = new ArrayList<String>();
-    var outputs = new ArrayList<String>();
-    for (Element entry : children(rule)) {
-      if ("inputEntry".equals(entry.getLocalName())) {
-        inputs.add(text(entry));
-      } else if ("outputEntry".equals(entry.getLocalName())) {
-        outputs.add(text(entry));
-      }
-    }
+  private static RuleRow rule(DecisionRule rule, int number) {
+    List<String> inputs = rule.getInputEntry().stream().map(entry -> StringUtils.trimToEmpty(entry.getText())).toList();
+    List<String> outputs = rule.getOutputEntry().stream().map(entry -> StringUtils.trimToEmpty(entry.getText())).toList();
     var row = new RuleRow();
     row.setNumber(number);
     row.setInputs(ch.ivyteam.ivy.scripting.objects.List.create(String.class, inputs));
@@ -142,34 +126,18 @@ public final class DiscountTable {
     return row;
   }
 
-  private static Element decisionTable(Document document, String name) {
-    var decisions = document.getElementsByTagNameNS("*", "decision");
-    for (int i = 0; i < decisions.getLength(); i++) {
-      var decision = (Element) decisions.item(i);
-      if (name.equals(decision.getAttribute("name"))) {
-        var tables = decision.getElementsByTagNameNS("*", "decisionTable");
-        if (tables.getLength() > 0) {
-          return (Element) tables.item(0);
-        }
-      }
-    }
-    throw new IllegalStateException("The model has no decision table '" + name + "'.");
+  private static DecisionTable decisionTable(Definitions definitions, String name) {
+    return definitions.getDrgElement().stream()
+        .filter(Decision.class::isInstance).map(Decision.class::cast)
+        .filter(decision -> name.equals(decision.getName()))
+        .map(Decision::getExpression)
+        .filter(DecisionTable.class::isInstance).map(DecisionTable.class::cast)
+        .findFirst()
+        .orElseThrow(() -> new IllegalStateException("The model has no decision table '" + name + "'."));
   }
 
-  /** @return the content of the first text element inside, e.g. of an inputEntry */
-  private static String text(Element element) {
-    var texts = element.getElementsByTagNameNS("*", "text");
-    return texts.getLength() == 0 ? "" : texts.item(0).getTextContent().trim();
-  }
-
-  private static List<Element> children(Element parent) {
-    var children = new ArrayList<Element>();
-    for (Node node = parent.getFirstChild(); node != null; node = node.getNextSibling()) {
-      if (node instanceof Element element) {
-        children.add(element);
-      }
-    }
-    return children;
+  private static String expression(InputClause input) {
+    return input.getInputExpression() == null ? "" : StringUtils.trimToEmpty(input.getInputExpression().getText());
   }
 
   /** @return the content of a stored version, or of the project file if there is no version to read */
@@ -188,16 +156,11 @@ public final class DiscountTable {
         .orElseThrow(() -> new IllegalStateException("The project has no dmn/" + MODEL + ".dmn"));
   }
 
-  private static Document parse(String dmn) {
+  private static Definitions definitions(String dmn) {
     try {
-      var factory = DocumentBuilderFactory.newInstance();
-      factory.setNamespaceAware(true);
-      factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-      factory.setXIncludeAware(false);
-      factory.setExpandEntityReferences(false);
-      return factory.newDocumentBuilder().parse(new InputSource(new StringReader(dmn)));
-    } catch (ParserConfigurationException | SAXException | IOException ex) {
-      throw new IllegalStateException("The model is not a readable DMN file: " + ex.getMessage(), ex);
+      return DmnUtils.read(dmn);
+    } catch (IllegalArgumentException ex) {
+      throw new IllegalStateException(ex.getMessage(), ex);
     }
   }
 }

@@ -16,6 +16,7 @@ import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineApiException
 import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineTimeoutException;
 import com.axonivy.utils.dmn.rule.engine.portal.RuleManagement;
 import com.axonivy.utils.dmn.rule.engine.portal.RuleManagementAnswer;
+import com.axonivy.utils.dmn.rule.engine.portal.RuleManagementAnswer.Keys;
 import com.axonivy.utils.dmn.rule.engine.version.entity.ModelVersion;
 
 import ch.ivyteam.ivy.environment.Ivy;
@@ -47,71 +48,71 @@ public final class RuleManagementAnswers {
   public static Map<String, Object> storedModel(String name, List<ModelVersion> versions, Integer activeVersion,
       DmnModelInfo shownInfo, Optional<ModelVersion> pending) {
     var model = new LinkedHashMap<String, Object>();
-    model.put("name", name);
-    model.put("stored", true);
-    model.put("activeVersion", activeVersion);
-    model.put("latestVersion", versions.get(0).version());
-    model.put("versionCount", versions.size());
-    model.put("decisions", decisionNames(shownInfo));
+    model.put(Keys.NAME, name);
+    model.put(Keys.STORED, true);
+    model.put(Keys.ACTIVE_VERSION, activeVersion);
+    model.put(Keys.LATEST_VERSION, versions.get(0).version());
+    model.put(Keys.VERSION_COUNT, versions.size());
+    model.put(Keys.DECISIONS, decisionNames(shownInfo));
     pending.ifPresent(version -> {
-      model.put("pendingVersion", version.version());
-      model.put("pendingFrom", version.author());
+      model.put(Keys.PENDING_VERSION, version.version());
+      model.put(Keys.PENDING_FROM, version.author());
     });
     return model;
   }
 
   public static Map<String, Object> notStoredModel(String name, DmnModelInfo info) {
     var model = new LinkedHashMap<String, Object>();
-    model.put("name", name);
-    model.put("stored", false);
-    model.put("versionCount", 0);
-    model.put("decisions", decisionNames(info));
+    model.put(Keys.NAME, name);
+    model.put(Keys.STORED, false);
+    model.put(Keys.VERSION_COUNT, 0);
+    model.put(Keys.DECISIONS, decisionNames(info));
     return model;
   }
 
   public static void addProjectFile(Map<String, Object> model, DmnFile file) {
-    model.putIfAbsent("project", file.project());
-    model.putIfAbsent("file", file.path().getFileName().toString());
+    model.putIfAbsent(Keys.PROJECT, file.project());
+    model.putIfAbsent(Keys.FILE, file.path().getFileName().toString());
   }
 
   /** @param version null for a project file */
   public static Map<String, Object> content(String model, Integer version, String dmn, String project) {
     var content = new LinkedHashMap<String, Object>();
-    content.put("model", model);
-    content.put("version", version);
+    content.put(Keys.MODEL, model);
+    content.put(Keys.VERSION, version);
     if (project != null) {
-      content.put("project", project);
+      content.put(Keys.PROJECT, project);
     }
-    content.put("dmn", dmn);
+    content.put(Keys.DMN, dmn);
     return content;
   }
 
   public static Map<String, Object> validation(boolean valid, List<String> messages) {
     var validation = new LinkedHashMap<String, Object>();
-    validation.put("valid", valid);
-    validation.put("messages", messages);
+    validation.put(Keys.VALID, valid);
+    validation.put(Keys.MESSAGES, messages);
     return validation;
   }
 
   public static Map<String, Object> version(ModelVersion version) {
     var map = new LinkedHashMap<String, Object>();
-    map.put("model", version.model());
-    map.put("version", version.version());
-    map.put("status", version.status() == null ? null : version.status().name());
-    map.put("source", version.source() == null ? null : version.source().name());
-    map.put("author", version.author());
-    map.put("description", version.description());
-    map.put("createdAt", text(version.createdAt()));
-    map.put("effectiveDate", text(version.effectiveDate()));
-    map.put("activatedBy", version.activatedBy());
-    map.put("previousVersion", version.previousVersion());
-    map.put("created", version.created());
+    map.put(Keys.MODEL, version.model());
+    map.put(Keys.VERSION, version.version());
+    map.put(Keys.STATUS, version.status() == null ? null : version.status().name());
+    map.put(Keys.SOURCE, version.source() == null ? null : version.source().name());
+    map.put(Keys.AUTHOR, version.author());
+    map.put(Keys.DESCRIPTION, version.description());
+    map.put(Keys.CREATED_AT, text(version.createdAt()));
+    map.put(Keys.EFFECTIVE_DATE, text(version.effectiveDate()));
+    map.put(Keys.ACTIVATED_BY, version.activatedBy());
+    map.put(Keys.PREVIOUS_VERSION, version.previousVersion());
+    map.put(Keys.CREATED, version.created());
     return map;
   }
 
   public static Map<String, Object> version(ModelVersion version, List<String> fieldChanges) {
     var map = version(version);
-    map.put("fieldChanges", fieldChanges);
+    map.put(Keys.FIELD_CHANGES, fieldChanges);
     return map;
   }
 
@@ -127,9 +128,9 @@ public final class RuleManagementAnswers {
 
   private static RuleManagementAnswer failure(String code, String message, List<String> details) {
     var error = new LinkedHashMap<String, Object>();
-    error.put("code", code);
-    error.put("message", message);
-    error.put("details", details);
+    error.put(Keys.CODE, code);
+    error.put(Keys.MESSAGE, message);
+    error.put(Keys.DETAILS, details);
     return new RuleManagementAnswer(null, error);
   }
 

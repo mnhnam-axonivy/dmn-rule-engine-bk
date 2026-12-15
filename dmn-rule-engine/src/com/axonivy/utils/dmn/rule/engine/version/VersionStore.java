@@ -68,7 +68,7 @@ public final class VersionStore {
   public ModelVersion register(String model, RegisterVersionRequest request) {
     requireValidName(model);
     if (request == null || request.content() == null || request.content().isBlank()) {
-      throw RuleEngineApiException.badRequest(RuleEngineApiException.INVALID_REQUEST, Errors.NO_CONTENT);
+      throw RuleEngineApiException.of(RuleEngineApiException.INVALID_REQUEST, Errors.NO_CONTENT);
     }
     String content = request.content();
     String hash = DmnHash.of(content);
@@ -232,7 +232,7 @@ public final class VersionStore {
 
   private static ModelIndex.Entry require(ModelIndex index, String model, int version) {
     return index.find(version).orElseThrow(
-        () -> RuleEngineApiException.notFound(RuleEngineApiException.VERSION_NOT_FOUND, Errors.NO_VERSION.formatted(model, version)));
+        () -> RuleEngineApiException.of(RuleEngineApiException.VERSION_NOT_FOUND, Errors.NO_VERSION.formatted(model, version)));
   }
 
   private static boolean isValidName(String model) {
@@ -241,19 +241,19 @@ public final class VersionStore {
 
   private static void requireValidName(String model) {
     if (!isValidName(model)) {
-      throw RuleEngineApiException.badRequest(RuleEngineApiException.INVALID_REQUEST, Errors.INVALID_NAME.formatted(model));
+      throw RuleEngineApiException.of(RuleEngineApiException.INVALID_REQUEST, Errors.INVALID_NAME.formatted(model));
     }
   }
 
   private static RuleEngineApiException modelNotFound(String model) {
-    return RuleEngineApiException.notFound(RuleEngineApiException.MODEL_NOT_FOUND, Errors.NO_MODEL.formatted(model));
+    return RuleEngineApiException.of(RuleEngineApiException.MODEL_NOT_FOUND, Errors.NO_MODEL.formatted(model));
   }
 
   private static RuleEngineApiException noActiveVersion(String model) {
-    return RuleEngineApiException.conflict(RuleEngineApiException.NO_ACTIVE_VERSION, Errors.NO_ACTIVE_VERSION.formatted(model));
+    return RuleEngineApiException.of(RuleEngineApiException.NO_ACTIVE_VERSION, Errors.NO_ACTIVE_VERSION.formatted(model));
   }
 
   private static RuleEngineApiException invalidState(String message) {
-    return RuleEngineApiException.conflict(RuleEngineApiException.INVALID_STATE, message);
+    return RuleEngineApiException.of(RuleEngineApiException.INVALID_STATE, message);
   }
 }

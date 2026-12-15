@@ -1,8 +1,9 @@
 package com.axonivy.utils.dmn.rule.engine.version.internal;
 
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.Map;
+
+import org.apache.commons.collections4.map.LRUMap;
 
 import com.axonivy.utils.dmn.rule.engine.dmn.DmnModelInfo;
 import com.axonivy.utils.dmn.rule.engine.dmn.internal.DmnHash;
@@ -11,14 +12,7 @@ import com.axonivy.utils.dmn.rule.engine.dmn.internal.DmnHash;
 public final class ModelInfoCache {
 
   private static final int CACHED_VERSIONS = 100;
-  private static final Map<String, DmnModelInfo> INFOS = Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
-    private static final long serialVersionUID = 1L;
-
-    @Override
-    protected boolean removeEldestEntry(Map.Entry<String, DmnModelInfo> eldest) {
-      return size() > CACHED_VERSIONS;
-    }
-  });
+  private static final Map<String, DmnModelInfo> INFOS = Collections.synchronizedMap(new LRUMap<>(CACHED_VERSIONS));
 
   private ModelInfoCache() {}
 

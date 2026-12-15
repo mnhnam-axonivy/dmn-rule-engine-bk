@@ -12,7 +12,7 @@ final class Warnings {
 
   private Warnings() {}
 
-  static void once(String warning) {
+  public static void once(String warning) {
     if (LOGGED.add(warning)) {
       Ivy.log().warn(warning);
     }

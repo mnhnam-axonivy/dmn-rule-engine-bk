@@ -10,7 +10,6 @@ import java.util.Optional;
 import com.axonivy.utils.dmn.rule.engine.mapping.FeelNames;
 import com.axonivy.utils.dmn.rule.engine.mapping.FieldLocator;
 import com.axonivy.utils.dmn.rule.engine.mapping.MappedType;
-import com.axonivy.utils.dmn.rule.engine.mapping.StructureFit;
 import com.axonivy.utils.dmn.rule.engine.mapping.ValueConverter;
 
 /**
@@ -39,9 +38,6 @@ final class InputMapping {
     String NOT_READ = "The Business Rule Task '%s' gives %s to the input '%s', but the rules do not read all of it: %s.";
   }
 
-  /** The type of an input that the model does not declare. */
-  private static final MappedType NO_TYPE = new MappedType.Other(null);
-
   /**
    * Where an input comes from.
    *
@@ -52,13 +48,13 @@ final class InputMapping {
   private final RuleTaskElement element;
   private final RuleSelection selection;
 
-  InputMapping(RuleTaskElement element, RuleSelection selection) {
+  public InputMapping(RuleTaskElement element, RuleSelection selection) {
     this.element = element;
     this.selection = selection;
   }
 
   /** @return whether the element chooses the object of the inputs */
-  boolean mapped() {
+  public boolean mapped() {
     return element.mapping(Conf.INPUT) != null;
   }
 
@@ -69,7 +65,7 @@ final class InputMapping {
    * @param types the type the model declares for each input, by its name
    * @return the value of every input, as its type says
    */
-  Map<String, Object> read(List<String> inputs, Map<String, MappedType> types, ProcessData data) {
+  public Map<String, Object> read(List<String> inputs, Map<String, MappedType> types, ProcessData data) {
     List<Source> sources = sources(inputs, types, data);
     var values = new LinkedHashMap<String, Object>();
     sources.forEach(source -> values.put(source.input(), json(source)));
@@ -91,7 +87,7 @@ final class InputMapping {
     var sources = new ArrayList<Source>();
     var missing = new ArrayList<String>();
     for (String input : inputs) {
-      MappedType inputType = types.getOrDefault(input, NO_TYPE);
+      MappedType inputType = types.getOrDefault(input, MappedType.NO_TYPE);
       String name = FeelNames.toFieldName(input);
       Optional<Type> field = type == null ? Optional.empty() : FieldLocator.fieldType(type, name);
       if (field.isPresent()) {
@@ -131,18 +127,12 @@ final class InputMapping {
   }
 
   private void check(Source source) {
-    MappedType type = source.type();
-    if (source.declared() == null || !(type instanceof MappedType.Structure || type instanceof MappedType.ListOf)) {
+    if (source.declared() == null) {
       return;
     }
-    var fit = StructureFit.of(type, source.declared());
-    if (!fit.fits()) {
-      throw RuleErrors.mapping(Errors.NOT_FITTING.formatted(source.input(), selection.described(), source.expression(),
-          String.join("; ", fit.errors()), element.name()));
-    }
-    if (!fit.warnings().isEmpty()) {
-      Warnings.once(Logs.NOT_READ.formatted(element.name(), source.expression(), source.input(),
-          String.join("; ", fit.warnings())));
-    }
+    MappingChecks.fits(source.type(), source.declared(),
+        errors -> Errors.NOT_FITTING.formatted(source.input(), selection.described(), source.expression(), errors,
+            element.name()),
+        warnings -> Logs.NOT_READ.formatted(element.name(), source.expression(), source.input(), warnings));
   }
 }

@@ -12,6 +12,7 @@ import java.util.concurrent.TimeoutException;
 
 import org.apache.commons.lang3.StringUtils;
 
+import com.axonivy.utils.dmn.rule.engine.RuleEngineConfig;
 import com.axonivy.utils.dmn.rule.engine.engine.entity.Message;
 import com.axonivy.utils.dmn.rule.engine.engine.entity.ValidationResult;
 import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineException;
@@ -19,8 +20,6 @@ import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineTimeoutExcep
 
 /** The DMN engine, a JIT executor: it evaluates the DMN file each call carries, within the timeout. */
 public class RuleEngineClient {
-
-  private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(10);
 
   private interface Errors {
     String TIMEOUT = "The DMN engine did not answer within %d ms.";
@@ -42,7 +41,7 @@ public class RuleEngineClient {
       throw new IllegalStateException(Errors.NO_ENGINE);
     }
     this.engine = builder.engine;
-    this.timeout = builder.timeout == null ? DEFAULT_TIMEOUT : builder.timeout;
+    this.timeout = builder.timeout == null ? RuleEngineConfig.DEFAULT_TIMEOUT : builder.timeout;
   }
 
   public static Builder builder() {

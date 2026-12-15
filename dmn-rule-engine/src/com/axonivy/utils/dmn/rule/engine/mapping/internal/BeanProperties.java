@@ -8,9 +8,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+
+import org.apache.commons.lang3.StringUtils;
+
+import com.axonivy.utils.dmn.rule.engine.utils.TypeUtils;
 
 /**
  * Reads and writes the properties of a data class with plain reflection: fields with a public getter, in declaration
@@ -52,7 +55,6 @@ public final class BeanProperties {
     String NO_SETTER = "the field '%s' of %s has no setter";
   }
 
-  private static final List<String> FRAMEWORK_PACKAGES = List.of("java.", "javax.", "jakarta.", "ch.ivyteam.");
   private static final List<String> GETTER_PREFIXES = List.of("get", "is");
 
   /** The properties of a class, found once: reflection on every field of a path for every evaluation is costly. */
@@ -109,7 +111,7 @@ public final class BeanProperties {
 
   private static Method setter(Class<?> beanClass, String name, Class<?> type) {
     try {
-      Method method = beanClass.getMethod("set" + capitalize(name), type);
+      Method method = beanClass.getMethod("set" + StringUtils.capitalize(name), type);
       return Modifier.isStatic(method.getModifiers()) ? null : method;
     } catch (NoSuchMethodException ex) {
       return null;
@@ -118,20 +120,14 @@ public final class BeanProperties {
 
   private static List<Class<?>> hierarchy(Class<?> beanClass) {
     var hierarchy = new ArrayList<Class<?>>();
-    for (Class<?> type = beanClass; type != null && !isFrameworkClass(type); type = type.getSuperclass()) {
+    for (Class<?> type = beanClass; type != null && !TypeUtils.isFrameworkClass(type); type = type.getSuperclass()) {
       hierarchy.add(0, type);
     }
     return hierarchy;
   }
 
-  /** @return whether the class belongs to the JDK, Jakarta or Axon Ivy: it is no data class of a project */
-  public static boolean isFrameworkClass(Class<?> type) {
-    String name = type.getName();
-    return FRAMEWORK_PACKAGES.stream().anyMatch(name::startsWith);
-  }
-
   private static Optional<Method> getter(Class<?> beanClass, String field) {
-    String suffix = capitalize(field);
+    String suffix = StringUtils.capitalize(field);
     for (String prefix : GETTER_PREFIXES) {
       try {
         Method method = beanClass.getMethod(prefix + suffix);
@@ -146,12 +142,12 @@ public final class BeanProperties {
   }
 
   private static Optional<String> propertyName(Method method) {
-    if (!isGetter(method) || isFrameworkClass(method.getDeclaringClass())) {
+    if (!isGetter(method) || TypeUtils.isFrameworkClass(method.getDeclaringClass())) {
       return Optional.empty();
     }
     String name = method.getName();
     String suffix = name.startsWith("get") ? name.substring(3) : name.substring(2);
-    return Optional.of(suffix.substring(0, 1).toLowerCase(Locale.ROOT) + suffix.substring(1));
+    return Optional.of(StringUtils.uncapitalize(suffix));
   }
 
   private static boolean isGetter(Method method) {
@@ -165,9 +161,5 @@ public final class BeanProperties {
     }
     return name.startsWith("is") && name.length() > 2
         && (method.getReturnType() == boolean.class || method.getReturnType() == Boolean.class);
-  }
-
-  private static String capitalize(String name) {
-    return name.substring(0, 1).toUpperCase(Locale.ROOT) + name.substring(1);
   }
 }

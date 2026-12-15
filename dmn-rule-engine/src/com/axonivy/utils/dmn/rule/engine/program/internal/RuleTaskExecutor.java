@@ -7,6 +7,7 @@ import java.util.function.Function;
 
 import org.apache.commons.lang3.StringUtils;
 
+import com.axonivy.utils.dmn.rule.engine.BusinessRuleTask;
 import com.axonivy.utils.dmn.rule.engine.RuleEngine;
 import com.axonivy.utils.dmn.rule.engine.RuleEngineConfig;
 import com.axonivy.utils.dmn.rule.engine.dmn.DmnModelInfo;
@@ -28,9 +29,6 @@ import ch.ivyteam.ivy.process.program.exec.ProgramContext;
 
 /** Runs a Business Rule Task: the DMN engine evaluates the active stored version. */
 public class RuleTaskExecutor {
-
-  /** Case custom field with the version that made the decision. */
-  public static final String VERSION_FIELD_PREFIX = "ruleVersion_";
 
   private interface Errors {
     String UNREADABLE = "Version %d of model '%s' cannot be read as DMN.";
@@ -145,7 +143,7 @@ public class RuleTaskExecutor {
     try {
       var wfCase = Ivy.wfCase();
       if (wfCase != null) {
-        wfCase.customFields().stringField(VERSION_FIELD_PREFIX + model).set(version);
+        wfCase.customFields().stringField(BusinessRuleTask.VERSION_FIELD_PREFIX + model).set(version);
       }
     } catch (RuntimeException ex) {
       Ivy.log().debug(Logs.VERSION_NOT_REMEMBERED.formatted(version, model, ex.getMessage()));

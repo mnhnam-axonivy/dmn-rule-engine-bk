@@ -8,15 +8,13 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.nio.file.attribute.FileTime;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
+import org.apache.commons.io.file.PathUtils;
+
+import com.axonivy.utils.dmn.rule.engine.utils.FileCache;
 import com.axonivy.utils.dmn.rule.engine.utils.JsonUtils;
 
 import ch.ivyteam.ivy.scripting.objects.File;
@@ -46,9 +44,7 @@ public final class VersionFiles {
   }
 
   /** The last read of each versions.json, read again once the file changed. */
-  private static final Map<Path, Cached> READS = new ConcurrentHashMap<>();
-
-  private record Cached(FileTime modified, long size, ModelIndex index) {}
+  private static final FileCache<ModelIndex> READS = new FileCache<>();
 
   private final Path root;
 
@@ -86,21 +82,17 @@ public final class VersionFiles {
   public Optional<ModelIndex> read(String model) {
     Path index = folder(model).resolve(FileNames.INDEX);
     try {
-      var modified = Files.getLastModifiedTime(index);
-      long size = Files.size(index);
-      var cached = READS.get(index);
-      if (cached == null || !cached.modified().equals(modified) || cached.size() != size) {
-        var modelIndex = JsonUtils.fromJson(Files.readString(index, StandardCharsets.UTF_8), ModelIndex.class);
-        cached = new Cached(modified, size, modelIndex);
-        READS.put(index, cached);
-      }
-      return Optional.of(cached.index().copy());
+      return Optional.of(READS.get(index, VersionFiles::readIndex).copy());
     } catch (NoSuchFileException ex) {
-      READS.remove(index);
+      READS.forget(index);
       return Optional.empty();
     } catch (IOException ex) {
       throw new UncheckedIOException(Errors.UNREADABLE.formatted(index), ex);
     }
+  }
+
+  private static ModelIndex readIndex(Path index) throws IOException {
+    return JsonUtils.fromJson(Files.readString(index, StandardCharsets.UTF_8), ModelIndex.class);
   }
 
   /** Replaces versions.json in one step: a reader sees the old or the new file, never half of it. */
@@ -116,7 +108,7 @@ public final class VersionFiles {
       } catch (AtomicMoveNotSupportedException ex) {
         Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
       }
-      READS.remove(target);
+      READS.forget(target);
     } catch (IOException ex) {
       throw new UncheckedIOException(Errors.UNWRITABLE.formatted(target), ex);
     }
@@ -147,15 +139,12 @@ public final class VersionFiles {
     if (!Files.exists(folder)) {
       return;
     }
-    try (Stream<Path> paths = Files.walk(folder)) {
-      var deepestFirst = new ArrayList<>(paths.sorted(Comparator.reverseOrder()).toList());
-      for (Path path : deepestFirst) {
-        Files.delete(path);
-      }
+    try {
+      PathUtils.deleteDirectory(folder);
     } catch (IOException ex) {
       throw new UncheckedIOException(Errors.UNDELETABLE.formatted(folder), ex);
     }
-    READS.remove(folder.resolve(FileNames.INDEX));
+    READS.forget(folder.resolve(FileNames.INDEX));
   }
 
   private Path folder(String model) {
