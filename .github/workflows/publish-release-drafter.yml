@@ -14,6 +14,3 @@ jobs:
   publish_release_drafter:
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
     uses: axonivy-market/github-workflows/.github/workflows/publish-release-drafter.yml@v14
-    # the releases are made from main: without a commitish, the shared workflow takes master
-    with:
-      commitish: main

@@ -4,7 +4,7 @@ name: Dev-Build
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   schedule:
     - cron: '21 21 * * *'
   workflow_dispatch:

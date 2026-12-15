@@ -2,7 +2,7 @@ name: VS Code extension
 
 on:
   push:
-    branches: [main]
+    branches: [master]
     paths:
       - 'dmn-rule-engine-vscode/**'
       # the generator test writes a fixture from these data classes
