@@ -41,7 +41,7 @@ import ch.ivyteam.ivy.scripting.objects.Time;
 @IvyTest
 class TestMapping {
 
-  /** The words of the FEEL grammar, as Apache KIE refuses them; mapping-view.ts of the extension lists the same. */
+  /** The words of the FEEL grammar, as Apache KIE refuses them. */
   @Test
   void wordsOfFeelAreReserved() {
     assertThat(List.of("and", "between", "else", "every", "external", "false", "for", "function", "if", "in",
