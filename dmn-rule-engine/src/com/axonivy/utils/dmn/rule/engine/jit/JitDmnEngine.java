@@ -2,13 +2,11 @@ package com.axonivy.utils.dmn.rule.engine.jit;
 
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
-import org.apache.commons.collections4.map.LRUMap;
 import org.kie.dmn.api.core.DMNMessage;
 import org.kie.dmn.api.core.DMNModel;
 import org.kie.dmn.api.core.DMNRuntime;
@@ -20,23 +18,20 @@ import org.kie.dmn.validation.DMNValidator.Validation;
 import org.kie.dmn.validation.DMNValidatorFactory;
 import org.kie.internal.io.ResourceFactory;
 
-import com.axonivy.utils.dmn.rule.engine.dmn.internal.DmnHash;
 import com.axonivy.utils.dmn.rule.engine.engine.DmnEngine;
 import com.axonivy.utils.dmn.rule.engine.engine.DmnResult;
 import com.axonivy.utils.dmn.rule.engine.engine.entity.Message;
 import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineApiException;
 
 /**
- * The JIT executor of Apache KIE in this JVM: the DMN engine of the connector. Unlike the JIT runner, it keeps the
- * compiled files, by content.
+ * The JIT executor of Apache KIE in this JVM: the DMN engine of the connector. It compiles the DMN file of every call
+ * and keeps nothing.
  */
 public final class JitDmnEngine implements DmnEngine {
 
   private interface Errors {
     String UNREADABLE_MODEL = "The DMN engine cannot read the model: %s";
   }
-
-  private static final int COMPILED_FILES = 64;
 
   private static final JitDmnEngine INSTANCE = new JitDmnEngine();
 
@@ -46,9 +41,6 @@ public final class JitDmnEngine implements DmnEngine {
   private static final class Validator {
     static final DMNValidator INSTANCE = DMNValidatorFactory.newValidator(List.of(new ExtendedDMNProfile()));
   }
-
-  /** LRU by content hash. */
-  private final Map<String, Compiled> compiled = Collections.synchronizedMap(new LRUMap<>(COMPILED_FILES));
 
   private JitDmnEngine() {}
 
@@ -66,22 +58,11 @@ public final class JitDmnEngine implements DmnEngine {
   @Override
   public DmnResult evaluate(String dmn, Map<String, Object> input) {
     return inEngine(() -> {
-      Compiled model = compiled(dmn);
+      Compiled model = compile(dmn);
       var context = new DynamicDMNContextBuilder(model.runtime().newContext(), model.model())
           .populateContextWith(input);
       return DmnResults.of(model.runtime().evaluateAll(model.model(), context));
     });
-  }
-
-  private Compiled compiled(String dmn) {
-    String fingerprint = DmnHash.of(dmn == null ? "" : dmn);
-    Compiled known = compiled.get(fingerprint);
-    if (known != null) {
-      return known;
-    }
-    Compiled fresh = compile(dmn);
-    compiled.put(fingerprint, fresh);
-    return fresh;
   }
 
   private static Compiled compile(String dmn) {

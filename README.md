@@ -100,7 +100,7 @@ engine: external engines are not supported.
   `Constants.TIMEOUT_MILLIS` (10 seconds) fails with a timeout; a model the engine cannot read is `INVALID_MODEL`.
   The timeout is not configurable; tests set a shorter one with `RuleEngineClient.builder().timeoutMillis(...)`.
 - `JitDmnEngine` does what the Kogito JIT executor does for `/jitdmn/dmnresult` and
-  `/jitdmn/validate`, and keeps the compiled files by their content (64), so a version is compiled once. The jar of the
+  `/jitdmn/validate`: it compiles the DMN file of every call and keeps nothing. The jar of the
   executor, `jitexecutor-dmn`, is not used: its `META-INF/beans.xml` holds no XML element, and the CDI scan of the Ivy
   web server fails on it. `engine.DmnResult` is what the connector reads from the engine: every decision with its
   result, status and findings.
