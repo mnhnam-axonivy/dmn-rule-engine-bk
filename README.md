@@ -110,7 +110,8 @@ engine: external engines are not supported.
   decision, so a caller could override what the rules decide. The jar of the
   executor, `jitexecutor-dmn`, is not used: its `META-INF/beans.xml` holds no XML element, and the CDI scan of the Ivy
   web server fails on it. `engine.DmnResult` is what the connector reads from the engine: every decision with its
-  result, status, errors and warnings.
+  result, status, errors and warnings. A Java array in a result, e.g. the value of an input of type Any that a Java
+  caller passes, becomes a list; the Business Rule Task already passes lists.
 - KIE loads its services through the context class loader, so `JitDmnEngine` and `JitDmnModelValidator` call KIE
   inside `engine.internal.KieClassLoader.run`, with the class loader of the connector. `DmnUtils.read` needs no such step: the
   DMN marshaller loads its classes with its own class loader.
