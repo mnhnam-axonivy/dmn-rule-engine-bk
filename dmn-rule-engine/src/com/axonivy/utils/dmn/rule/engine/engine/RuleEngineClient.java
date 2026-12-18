@@ -26,6 +26,7 @@ public class RuleEngineClient {
     String FAILED = "The DMN engine failed: %s";
     String BUSY = "The DMN engine is busy: too many calls are waiting.";
     String NO_ENGINE = "A client needs a DMN engine.";
+    String NO_TIMEOUT = "The timeout must be more than 0 ms, not %d ms.";
   }
 
   private static final ThreadPoolExecutor CALLS = calls();
@@ -109,6 +110,9 @@ public class RuleEngineClient {
     }
 
     public Builder timeoutMillis(long timeoutMillis) {
+      if (timeoutMillis <= 0) {
+        throw new IllegalArgumentException(Errors.NO_TIMEOUT.formatted(timeoutMillis));
+      }
       this.timeoutMillis = timeoutMillis;
       return this;
     }

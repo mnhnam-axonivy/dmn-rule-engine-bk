@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.axonivy.utils.dmn.rule.engine.engine.DmnEngine;
 import com.axonivy.utils.dmn.rule.engine.engine.DmnResult;
@@ -67,6 +68,15 @@ class TestDmnEngines {
     } finally {
       Thread.interrupted();
     }
+  }
+
+  @ParameterizedTest
+  @ValueSource(longs = {0, -1})
+  void timeoutOfZeroOrLess_isRejected(long timeoutMillis) {
+    var builder = RuleEngineClient.builder();
+
+    assertThatThrownBy(() -> builder.timeoutMillis(timeoutMillis)).isExactlyInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("not " + timeoutMillis + " ms");
   }
 
   @SuppressWarnings("unused")

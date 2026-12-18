@@ -98,7 +98,8 @@ engine: external engines are not supported.
   `engine.DmnEngine`.
 - `engine.RuleEngineClient`: `validate(dmn)` and `evaluate(dmn, input)`. A call that takes longer than
   `Constants.TIMEOUT_MILLIS` (10 seconds) fails with a timeout; a model the engine cannot read is `INVALID_MODEL`.
-  The timeout is not configurable; tests set a shorter one with `RuleEngineClient.builder().timeoutMillis(...)`.
+  The timeout is not configurable; tests set a shorter one with `RuleEngineClient.builder().timeoutMillis(...)`, which
+  rejects 0 ms or less with an `IllegalArgumentException`.
   The calls run on worker threads: at most `Constants.MAX_RUNNING_CALLS` (16) at once, with
   `Constants.MAX_WAITING_CALLS` (1,000) more waiting; beyond that a call fails at once with a `RuleEngineException`.
   KIE ignores the interrupt of a timed-out call, so such a call keeps its worker until it ends. A call that times out
