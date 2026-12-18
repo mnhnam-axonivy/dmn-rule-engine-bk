@@ -23,10 +23,6 @@ public final class Engines {
     return client;
   }
 
-  public static void forget() {
-    logged = false;
-  }
-
   private static void log() {
     if (logged) {
       return;
