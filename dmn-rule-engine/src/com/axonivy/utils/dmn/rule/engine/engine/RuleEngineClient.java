@@ -12,7 +12,7 @@ import java.util.concurrent.TimeoutException;
 import org.apache.commons.lang3.StringUtils;
 
 import com.axonivy.utils.dmn.rule.engine.Constants;
-import com.axonivy.utils.dmn.rule.engine.engine.entity.Message;
+import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage;
 import com.axonivy.utils.dmn.rule.engine.engine.entity.ValidationResult;
 import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineException;
 import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineTimeoutException;
@@ -49,7 +49,7 @@ public class RuleEngineClient {
 
   public ValidationResult validate(String dmn) {
     var messages = call(() -> engine.validate(dmn == null ? "" : dmn));
-    return new ValidationResult(messages.stream().noneMatch(Message::isError), messages);
+    return new ValidationResult(messages.stream().noneMatch(DmnMessage::isError), messages);
   }
 
   public DmnResult evaluate(String dmn, Map<String, Object> input) {

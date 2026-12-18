@@ -5,8 +5,10 @@ import java.util.List;
 import org.kie.api.builder.Message.Level;
 import org.kie.dmn.api.core.DMNMessage;
 
-import com.axonivy.utils.dmn.rule.engine.engine.entity.Message;
+import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage;
+import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage.Severity;
 
+/** Turns the messages of Apache KIE into errors and warnings; its INFO messages are left out. */
 public final class DmnMessages {
 
   private interface EngineTexts {
@@ -17,8 +19,12 @@ public final class DmnMessages {
 
   private DmnMessages() {}
 
-  public static List<Message> of(List<DMNMessage> messages) {
-    return messages.stream().map(DmnMessages::message).distinct().toList();
+  public static List<DmnMessage> of(List<DMNMessage> messages) {
+    return messages.stream()
+        .filter(message -> message.getLevel() != Level.INFO)
+        .map(DmnMessages::message)
+        .distinct()
+        .toList();
   }
 
   /** Strips the engine's prefix and its "null" file name. */
@@ -33,16 +39,12 @@ public final class DmnMessages {
     return readable.replace(EngineTexts.NO_FILE, EngineTexts.READABLE_NO_FILE);
   }
 
-  private static Message message(DMNMessage message) {
-    return new Message(severity(message.getLevel()), readable(message.getText()),
+  private static DmnMessage message(DMNMessage message) {
+    return new DmnMessage(severity(message.getLevel()), readable(message.getText()),
         message.getMessageType() == null ? null : message.getMessageType().name(), message.getSourceId());
   }
 
-  private static String severity(Level level) {
-    return switch (level) {
-      case WARNING -> Message.WARN;
-      case INFO -> Message.INFO;
-      case null, default -> Message.ERROR;
-    };
+  private static Severity severity(Level level) {
+    return level == Level.WARNING ? Severity.WARN : Severity.ERROR;
   }
 }

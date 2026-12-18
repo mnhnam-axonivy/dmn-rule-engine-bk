@@ -78,7 +78,7 @@ Everything is under `com.axonivy.utils.dmn.rule.engine`.
 | Package | Content |
 | --- | --- |
 | (root) | `BusinessRuleTask`, the program element; `RuleEngine`, the Java API; `Constants` |
-| `engine` | The DMN engine: `RuleEngineClient`, `DmnEngine` (a JIT executor), its result, findings and exceptions; in `internal` the client of the engine inside the Ivy Engine |
+| `engine` | The DMN engine: `RuleEngineClient`, `DmnEngine` (a JIT executor), its result, its errors and warnings (`DmnMessage`) and exceptions; in `internal` the client of the engine inside the Ivy Engine |
 | `jit` | `JitDmnEngine`: the JIT executor of Apache KIE |
 | `evaluation` | `Evaluator`: evaluates a stored version |
 | `version` | `VersionStore` and `ModelDeployer`: the versions in the file area and their life cycle |
@@ -103,7 +103,7 @@ engine: external engines are not supported.
   `/jitdmn/validate`: it compiles the DMN file of every call and keeps nothing. The jar of the
   executor, `jitexecutor-dmn`, is not used: its `META-INF/beans.xml` holds no XML element, and the CDI scan of the Ivy
   web server fails on it. `engine.DmnResult` is what the connector reads from the engine: every decision with its
-  result, status and findings.
+  result, status, errors and warnings.
 - `evaluation.Evaluator` evaluates a stored version: it hands the DMN file of the version to the engine, keeps the
   decision that was asked for and answers `EvaluateResponse`, or `DECISION_NOT_FOUND` and `EVALUATION_FAILED`.
 - Tests replace the DMN engine by `MockDmnEngine` of the test project (`RuleEngine.engine(...)`), which answers in

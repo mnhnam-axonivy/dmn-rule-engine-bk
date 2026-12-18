@@ -20,7 +20,7 @@ import org.kie.internal.io.ResourceFactory;
 
 import com.axonivy.utils.dmn.rule.engine.engine.DmnEngine;
 import com.axonivy.utils.dmn.rule.engine.engine.DmnResult;
-import com.axonivy.utils.dmn.rule.engine.engine.entity.Message;
+import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage;
 import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineApiException;
 
 /**
@@ -49,7 +49,7 @@ public final class JitDmnEngine implements DmnEngine {
   }
 
   @Override
-  public List<Message> validate(String dmn) {
+  public List<DmnMessage> validate(String dmn) {
     return inEngine(() -> DmnMessages.of(Validator.INSTANCE.validate(new StringReader(dmn == null ? "" : dmn),
         Validation.VALIDATE_SCHEMA, Validation.VALIDATE_MODEL, Validation.VALIDATE_COMPILATION,
         Validation.ANALYZE_DECISION_TABLE)));

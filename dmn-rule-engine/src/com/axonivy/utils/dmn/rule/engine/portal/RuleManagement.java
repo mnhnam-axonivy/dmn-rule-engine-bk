@@ -17,7 +17,8 @@ import com.axonivy.utils.dmn.rule.engine.dmn.FieldChanges;
 import com.axonivy.utils.dmn.rule.engine.dmn.ProjectDmnFiles;
 import com.axonivy.utils.dmn.rule.engine.dmn.ProjectDmnFiles.DmnFile;
 import com.axonivy.utils.dmn.rule.engine.dmn.UnsupportedTypes;
-import com.axonivy.utils.dmn.rule.engine.engine.entity.Message;
+import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage;
+import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage.Severity;
 import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineApiException;
 import com.axonivy.utils.dmn.rule.engine.portal.RuleManagementAnswer.Keys;
 import com.axonivy.utils.dmn.rule.engine.portal.internal.RuleManagementAnswers;
@@ -149,7 +150,8 @@ public final class RuleManagement {
       var messages = new ArrayList<String>();
       result.messages().forEach(message -> messages.add(RuleManagementAnswers.text(message)));
       if (!unsupported.isEmpty()) {
-        messages.add(RuleManagementAnswers.text(Message.error(UnsupportedTypes.summary(Errors.THE_MODEL, unsupported))));
+        messages.add(RuleManagementAnswers.text(
+            new DmnMessage(Severity.ERROR, UnsupportedTypes.summary(Errors.THE_MODEL, unsupported), null, null)));
       }
       return RuleManagementAnswers.validation(result.valid() && unsupported.isEmpty(), messages);
     });
@@ -221,7 +223,7 @@ public final class RuleManagement {
     if (!changes.isEmpty()) {
       throw RuleEngineApiException.of(RuleEngineApiException.FIELDS_CHANGED,
           Errors.NOT_LIVE.formatted(version.version(), version.model(), String.join("; ", changes)),
-          changes.stream().map(change -> new Message(Message.WARN, change, null, null)).toList());
+          changes.stream().map(change -> new DmnMessage(Severity.WARN, change, null, null)).toList());
     }
   }
 

@@ -9,7 +9,8 @@ import com.axonivy.utils.dmn.rule.engine.RuleEngine;
 import com.axonivy.utils.dmn.rule.engine.dmn.DmnModelInfo;
 import com.axonivy.utils.dmn.rule.engine.engine.DmnEngine;
 import com.axonivy.utils.dmn.rule.engine.engine.DmnResult;
-import com.axonivy.utils.dmn.rule.engine.engine.entity.Message;
+import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage;
+import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage.Severity;
 import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineApiException;
 
 import tools.jackson.core.type.TypeReference;
@@ -31,6 +32,7 @@ public class MockDmnEngine implements DmnEngine {
   private static final String SUCCEEDED = "SUCCEEDED";
   private static final String FAILED = "FAILED";
   private static final String UNREADABLE_MODEL = "The DMN engine cannot read the model: %s";
+  private static final String INFO = "INFO";
 
   /** @param input null for a check */
   public record Call(String operation, String dmn, JsonNode input) {}
@@ -102,7 +104,7 @@ public class MockDmnEngine implements DmnEngine {
   }
 
   @Override
-  public List<Message> validate(String dmn) {
+  public List<DmnMessage> validate(String dmn) {
     return messages(MAPPER.readValue(validateJson(dmn), new TypeReference<List<Finding>>() {}));
   }
 
@@ -160,9 +162,11 @@ public class MockDmnEngine implements DmnEngine {
     finding.put("message", message);
   }
 
-  private static List<Message> messages(List<Finding> findings) {
+  /** As the engine: INFO messages are left out; a message without a severity is an error. */
+  private static List<DmnMessage> messages(List<Finding> findings) {
     return listOf(findings).stream()
-        .map(finding -> new Message(finding.severity() == null ? Message.ERROR : finding.severity(),
+        .filter(finding -> !INFO.equals(finding.severity()))
+        .map(finding -> new DmnMessage(Severity.WARN.name().equals(finding.severity()) ? Severity.WARN : Severity.ERROR,
             finding.message(), finding.messageType(), finding.sourceId()))
         .toList();
   }

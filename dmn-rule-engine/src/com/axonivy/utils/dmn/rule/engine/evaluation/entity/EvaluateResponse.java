@@ -3,7 +3,7 @@ package com.axonivy.utils.dmn.rule.engine.evaluation.entity;
 import java.util.List;
 import java.util.Map;
 
-import com.axonivy.utils.dmn.rule.engine.engine.entity.Message;
+import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
 
@@ -24,13 +24,13 @@ public record EvaluateResponse(
     String decision,
     Object result,
     Map<String, Object> results,
-    List<Message> messages) {
+    List<DmnMessage> messages) {
 
   public Map<String, Object> results() {
     return results == null ? Map.of() : results;
   }
 
-  public List<Message> messages() {
+  public List<DmnMessage> messages() {
     return messages == null ? List.of() : messages;
   }
 }
