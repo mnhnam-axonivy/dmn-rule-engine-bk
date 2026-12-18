@@ -72,6 +72,16 @@ class TestDmnEngines {
   }
 
   @Test
+  void evaluate_takesOnlyTheInputsOfTheModel() {
+    var decision = RuleEngine.client()
+        .evaluate(discount(), Map.of("purchaseAmount", 1200, "type", "Gold", "country", "DE", "discount", 99))
+        .decision("discount").orElseThrow();
+
+    assertThat(decision.succeeded()).isTrue();
+    assertThat(decision.result()).hasToString("15");
+  }
+
+  @Test
   void evaluate_rejectsWhatIsNoDmn() {
     assertThatThrownBy(() -> RuleEngine.client().evaluate(NO_DMN, Map.of()))
         .isInstanceOfSatisfying(RuleEngineApiException.class,

@@ -2,6 +2,7 @@ package com.axonivy.utils.dmn.rule.engine.jit;
 
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -58,9 +59,20 @@ public final class JitDmnEngine implements DmnEngine {
     return inEngine(() -> {
       Compiled model = compile(dmn);
       var context = new DynamicDMNContextBuilder(model.runtime().newContext(), model.model())
-          .populateContextWith(input);
+          .populateContextWith(inputsOf(model.model(), input));
       return DmnResultUtils.of(model.runtime().evaluateAll(model.model(), context));
     });
+  }
+
+  /** KIE would take a key with the name of a decision as its result, and skip the decision. */
+  private static Map<String, Object> inputsOf(DMNModel model, Map<String, Object> input) {
+    var inputs = new HashMap<String, Object>();
+    input.forEach((name, value) -> {
+      if (model.getInputByName(name) != null) {
+        inputs.put(name, value);
+      }
+    });
+    return inputs;
   }
 
   private static Compiled compile(String dmn) {
