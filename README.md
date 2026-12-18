@@ -79,7 +79,7 @@ Everything is under `com.axonivy.utils.dmn.rule.engine`.
 | --- | --- |
 | (root) | `BusinessRuleTask`, the program element; `RuleEngine`, the Java API; `Constants` |
 | `engine` | The DMN engine: `RuleEngineClient`, `DmnEngine` (a JIT executor), its result, its errors and warnings (`DmnMessage`) and exceptions; in `internal` the client of the engine inside the Ivy Engine and `KieClassLoader` |
-| `jit` | `JitDmnEngine`: the JIT executor of Apache KIE |
+| `jit` | `JitDmnEngine`: the JIT executor of Apache KIE; `JitDmnModelValidator`: the checks of KIE's validator and of PMML imports |
 | `evaluation` | `Evaluator`: evaluates a stored version |
 | `version` | `VersionStore` and `ModelDeployer`: the versions in the file area and their life cycle |
 | `dmn` | What a `.dmn` file declares, the files of the projects, field changes and types that are not supported |
@@ -109,8 +109,8 @@ engine: external engines are not supported.
   executor, `jitexecutor-dmn`, is not used: its `META-INF/beans.xml` holds no XML element, and the CDI scan of the Ivy
   web server fails on it. `engine.DmnResult` is what the connector reads from the engine: every decision with its
   result, status, errors and warnings.
-- KIE loads its services through the context class loader, so `JitDmnEngine` calls KIE inside
-  `engine.internal.KieClassLoader.run`, with the class loader of the connector. `DmnUtils.read` needs no such step: the
+- KIE loads its services through the context class loader, so `JitDmnEngine` and `JitDmnModelValidator` call KIE
+  inside `engine.internal.KieClassLoader.run`, with the class loader of the connector. `DmnUtils.read` needs no such step: the
   DMN marshaller loads its classes with its own class loader.
 - `evaluation.Evaluator` evaluates a stored version: it hands the DMN file of the version to the engine, keeps the
   decision that was asked for and answers `EvaluateResponse`, or `DECISION_NOT_FOUND` and `EVALUATION_FAILED`.
@@ -124,9 +124,9 @@ engine: external engines are not supported.
 are not used to validate or evaluate DMN and keeps 27 (16 MB); its comments say why for each: the Java compiler and the
 rule language of Drools (DMN compiles no Java and parses no DRL), DMN models that call a PMML model, with Jackson 2 (no
 PMML engine is bundled), and helpers that nothing loads. `mvn verify` gives the same results with the 27 jars as with
-the 55. Without the PMML jars, KIE fails on a PMML import with a missing class; so `JitDmnEngine` checks the imports
-first: `validate` reports an error and `evaluate` throws `INVALID_MODEL`, both with "The DMN engine cannot import PMML
-models."
+the 55. Without the PMML jars, KIE fails on a PMML import with a missing class; so `JitDmnModelValidator` checks the
+imports first: `validate` reports an error and `evaluate` throws `INVALID_MODEL`, both with "The DMN engine cannot
+import PMML models."
 
 Some jars look optional but are needed: `Saxon-HE` with `xmlresolver` for the FEEL functions `matches()` and
 `replace()`, `big-math` for `sqrt`, `log`, `exp`, `stddev` and `**`, `javaparser-core` for the compilation of every

@@ -7,24 +7,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import org.apache.commons.lang3.StringUtils;
 import org.kie.dmn.api.core.DMNMessage;
 import org.kie.dmn.api.core.DMNModel;
 import org.kie.dmn.api.core.DMNRuntime;
-import org.kie.dmn.api.marshalling.DMNMarshaller;
-import org.kie.dmn.backend.marshalling.v1x.DMNMarshallerFactory;
-import org.kie.dmn.core.compiler.profiles.ExtendedDMNProfile;
 import org.kie.dmn.core.internal.utils.DMNRuntimeBuilder;
 import org.kie.dmn.core.internal.utils.DynamicDMNContextBuilder;
-import org.kie.dmn.validation.DMNValidator;
-import org.kie.dmn.validation.DMNValidator.Validation;
-import org.kie.dmn.validation.DMNValidatorFactory;
 import org.kie.internal.io.ResourceFactory;
 
 import com.axonivy.utils.dmn.rule.engine.engine.DmnEngine;
 import com.axonivy.utils.dmn.rule.engine.engine.DmnResult;
 import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage;
-import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage.Severity;
 import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineApiException;
 import com.axonivy.utils.dmn.rule.engine.engine.internal.KieClassLoader;
 import com.axonivy.utils.dmn.rule.engine.utils.DmnMessageUtils;
@@ -34,23 +26,13 @@ public final class JitDmnEngine implements DmnEngine {
 
   private interface Errors {
     String UNREADABLE_MODEL = "The DMN engine cannot read the model: %s";
-    String PMML = "The DMN engine cannot import PMML models.";
   }
-
-  private static final String PMML_IMPORT_TYPE = "http://www.dmg.org/PMML";
 
   private static final JitDmnEngine INSTANCE = new JitDmnEngine();
 
+  private final JitDmnModelValidator validator = new JitDmnModelValidator();
+
   private record Compiled(DMNRuntime runtime, DMNModel model) {}
-
-  /** Lazy, so that KIE creates them inside {@link KieClassLoader#run}. */
-  private static final class Validator {
-    static final DMNValidator INSTANCE = DMNValidatorFactory.newValidator(List.of(new ExtendedDMNProfile()));
-  }
-
-  private static final class Marshaller {
-    static final DMNMarshaller INSTANCE = DMNMarshallerFactory.newDefaultMarshaller();
-  }
 
   private JitDmnEngine() {}
 
@@ -60,17 +42,13 @@ public final class JitDmnEngine implements DmnEngine {
 
   @Override
   public List<DmnMessage> validate(String dmn) {
-    var source = dmn == null ? "" : dmn;
-    return KieClassLoader.run(() -> importsPmml(source)
-        ? List.of(new DmnMessage(Severity.ERROR, Errors.PMML, null, null))
-        : DmnMessageUtils.of(Validator.INSTANCE.validate(new StringReader(source), Validation.VALIDATE_SCHEMA,
-            Validation.VALIDATE_MODEL, Validation.VALIDATE_COMPILATION, Validation.ANALYZE_DECISION_TABLE)));
+    return validator.validate(dmn == null ? "" : dmn);
   }
 
   @Override
   public DmnResult evaluate(String dmn, Map<String, Object> input) {
     return KieClassLoader.run(() -> {
-      Compiled model = compile(dmn);
+      Compiled model = compile(dmn == null ? "" : dmn);
       var context = new DynamicDMNContextBuilder(model.runtime().newContext(), model.model())
           .populateContextWith(inputsOf(model.model(), input));
       return DmnResultUtils.of(model.runtime().evaluateAll(model.model(), context));
@@ -88,13 +66,10 @@ public final class JitDmnEngine implements DmnEngine {
     return inputs;
   }
 
-  private static Compiled compile(String dmn) {
-    var source = dmn == null ? "" : dmn;
-    if (importsPmml(source)) {
-      throw RuleEngineApiException.of(RuleEngineApiException.INVALID_MODEL, Errors.PMML);
-    }
+  private Compiled compile(String dmn) {
+    validator.requireSupported(dmn);
     try {
-      var resource = ResourceFactory.newReaderResource(new StringReader(source), StandardCharsets.UTF_8.name());
+      var resource = ResourceFactory.newReaderResource(new StringReader(dmn), StandardCharsets.UTF_8.name());
       DMNRuntime runtime = DMNRuntimeBuilder.fromDefaults().buildConfiguration().fromResources(List.of(resource))
           .getOrElseThrow(ex -> new IllegalStateException(ex.getMessage(), ex));
       DMNModel model = runtime.getModels().get(0);
@@ -106,17 +81,6 @@ public final class JitDmnEngine implements DmnEngine {
     } catch (RuntimeException ex) {
       throw RuleEngineApiException.of(RuleEngineApiException.INVALID_MODEL,
           Errors.UNREADABLE_MODEL.formatted(DmnMessageUtils.readable(ex.getMessage())), null, ex);
-    }
-  }
-
-  /** Without the PMML jars, which the connector leaves out, KIE fails on a PMML import with no readable error. */
-  private static boolean importsPmml(String dmn) {
-    try {
-      var definitions = Marshaller.INSTANCE.unmarshal(dmn);
-      return definitions != null && definitions.getImport().stream()
-          .anyMatch(anImport -> StringUtils.startsWith(anImport.getImportType(), PMML_IMPORT_TYPE));
-    } catch (RuntimeException ex) {
-      return false;
     }
   }
 }
