@@ -112,7 +112,8 @@ engine: external engines are not supported.
 - `evaluation.Evaluator` evaluates a stored version: it hands the DMN file of the version to the engine, keeps the
   decision that was asked for and answers `EvaluateResponse`, or `DECISION_NOT_FOUND` and `EVALUATION_FAILED`.
 - Tests replace the DMN engine by `MockDmnEngine` of the test project (`RuleEngine.engine(...)`), which answers in
-  the JSON of the executor.
+  the JSON of the executor. The engine stays replaced after such a test: tests of the real engine, `RuleEngineJitTest`
+  and `TestDmnEngines`, select it with `RuleEngine.engine(null)` before each test.
 
 ### The jars of Apache KIE
 

@@ -32,7 +32,6 @@ public class MockDmnEngine implements DmnEngine {
   private static final String SUCCEEDED = "SUCCEEDED";
   private static final String FAILED = "FAILED";
   private static final String UNREADABLE_MODEL = "The DMN engine cannot read the model: %s";
-  private static final String INFO = "INFO";
 
   /** @param input null for a check */
   public record Call(String operation, String dmn, JsonNode input) {}
@@ -41,7 +40,7 @@ public class MockDmnEngine implements DmnEngine {
 
   private record Decision(String decisionName, Object result, List<Finding> messages, String evaluationStatus) {}
 
-  private record Finding(String severity, String message, String messageType, String sourceId) {}
+  private record Finding(Severity severity, String message, String messageType, String sourceId) {}
 
   private static final List<Call> CALLS = new CopyOnWriteArrayList<>();
   private static volatile Function<Call, String> evaluate;
@@ -162,11 +161,9 @@ public class MockDmnEngine implements DmnEngine {
     finding.put("message", message);
   }
 
-  /** As the engine: INFO messages are left out; a message without a severity is an error. */
   private static List<DmnMessage> messages(List<Finding> findings) {
     return listOf(findings).stream()
-        .filter(finding -> !INFO.equals(finding.severity()))
-        .map(finding -> new DmnMessage(Severity.WARN.name().equals(finding.severity()) ? Severity.WARN : Severity.ERROR,
+        .map(finding -> new DmnMessage(finding.severity() == null ? Severity.ERROR : finding.severity(),
             finding.message(), finding.messageType(), finding.sourceId()))
         .toList();
   }
