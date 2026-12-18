@@ -54,7 +54,7 @@ Designer serves it too. To upgrade, put the file of the new release (`npm pack
 
 | Command | What runs |
 | --- | --- |
-| `mvn verify` | The tests of the connector (versions and their life cycle in the file area, Business Rule Task, evaluation of a version, Portal bridge, bundled editor) with a mocked DMN engine, and `RuleEngineJitTest`: the demo invoice and the test processes with the real DMN engine, including a rule changed and an input added as in the Portal, and the files New DMN Rule writes. |
+| `mvn verify` | The tests of the connector (versions and their life cycle in the file area, Business Rule Task, evaluation of a version, Portal bridge, bundled editor) with a mocked DMN engine; `TestJitDmnEngine` and `TestJitDmnModelValidator`: the DMN engine and its validator; and `RuleEngineJitTest`: the demo invoice and the test processes with the real DMN engine, including a rule changed and an input added as in the Portal, and the files New DMN Rule writes. |
 | `pnpm run check` in `dmn-rule-engine-vscode` | The VS Code extension, with Node.js 24 and pnpm: type check, lint, format check, tests and the check of the texts. `pnpm run package` builds its `.vsix`. |
 
 `RuleEngineJitTest` and `TestBusinessRuleTask` read the files of the generator of the extension from
@@ -115,8 +115,9 @@ engine: external engines are not supported.
 - `evaluation.Evaluator` evaluates a stored version: it hands the DMN file of the version to the engine, keeps the
   decision that was asked for and answers `EvaluateResponse`, or `DECISION_NOT_FOUND` and `EVALUATION_FAILED`.
 - Tests replace the DMN engine by `MockDmnEngine` of the test project (`RuleEngine.engine(...)`), which answers in
-  the JSON of the executor. The engine stays replaced after such a test: tests of the real engine, `RuleEngineJitTest`
-  and `TestDmnEngines`, select it with `RuleEngine.engine(null)` before each test.
+  the JSON of the executor. The engine stays replaced after such a test: tests of the real engine through `RuleEngine`,
+  `RuleEngineJitTest` and `TestDmnEngines`, select it with `RuleEngine.engine(null)` before each test;
+  `TestJitDmnEngine` and `TestJitDmnModelValidator` call the classes of `jit` directly.
 
 ### The jars of Apache KIE
 
