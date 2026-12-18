@@ -1,8 +1,5 @@
 package com.axonivy.utils.dmn.rule.engine.engine.exception;
 
-/**
- * Base of all failures when talking to the decision runtime.
- */
 public class RuleEngineException extends RuntimeException {
 
   private static final long serialVersionUID = 1L;

@@ -7,7 +7,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import com.axonivy.utils.dmn.rule.engine.engine.DmnResult;
 import com.axonivy.utils.dmn.rule.engine.engine.RuleEngineClient;
-import com.axonivy.utils.dmn.rule.engine.engine.entity.Message;
+import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage;
 import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineApiException;
 import com.axonivy.utils.dmn.rule.engine.evaluation.entity.EvaluateRequest;
 import com.axonivy.utils.dmn.rule.engine.evaluation.entity.EvaluateResponse;
@@ -69,14 +69,14 @@ public final class Evaluator {
         messages.isEmpty() ? null : messages);
   }
 
-  private static void requireNoErrors(Evaluated evaluated, List<Message> messages) {
-    if (messages.stream().anyMatch(Message::isError)) {
+  private static void requireNoErrors(Evaluated evaluated, List<DmnMessage> messages) {
+    if (messages.stream().anyMatch(DmnMessage::isError)) {
       throw failed(evaluated, messages);
     }
   }
 
-  private static RuleEngineApiException failed(Evaluated evaluated, List<Message> messages) {
-    String first = messages.stream().filter(Message::isError).map(Message::message).findFirst().orElse(Errors.UNKNOWN_ERROR);
+  private static RuleEngineApiException failed(Evaluated evaluated, List<DmnMessage> messages) {
+    String first = messages.stream().filter(DmnMessage::isError).map(DmnMessage::message).findFirst().orElse(Errors.UNKNOWN_ERROR);
     return RuleEngineApiException.of(RuleEngineApiException.EVALUATION_FAILED,
         Errors.EVALUATION_FAILED.formatted(evaluated.subject(), first), messages);
   }

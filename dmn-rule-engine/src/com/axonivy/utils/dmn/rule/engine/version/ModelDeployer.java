@@ -10,7 +10,7 @@ import com.axonivy.utils.dmn.rule.engine.dmn.ProjectDmnFiles;
 import com.axonivy.utils.dmn.rule.engine.dmn.ProjectDmnFiles.LoadedDmn;
 import com.axonivy.utils.dmn.rule.engine.dmn.UnsupportedTypes;
 import com.axonivy.utils.dmn.rule.engine.engine.RuleEngineClient;
-import com.axonivy.utils.dmn.rule.engine.engine.entity.Message;
+import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage;
 import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineApiException;
 import com.axonivy.utils.dmn.rule.engine.version.entity.ModelVersion;
 import com.axonivy.utils.dmn.rule.engine.version.entity.RegisterVersionRequest;
@@ -109,8 +109,8 @@ public final class ModelDeployer {
     REGISTERED.clear();
   }
 
-  private static String invalid(List<Message> findings) {
-    var errors = findings.stream().filter(Message::isError).map(Message::message).toList();
+  private static String invalid(List<DmnMessage> findings) {
+    var errors = findings.stream().filter(DmnMessage::isError).map(DmnMessage::message).toList();
     if (errors.isEmpty()) {
       return Errors.INVALID;
     }

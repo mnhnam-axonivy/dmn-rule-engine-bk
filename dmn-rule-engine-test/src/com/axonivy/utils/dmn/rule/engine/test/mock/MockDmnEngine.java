@@ -9,7 +9,8 @@ import com.axonivy.utils.dmn.rule.engine.RuleEngine;
 import com.axonivy.utils.dmn.rule.engine.dmn.DmnModelInfo;
 import com.axonivy.utils.dmn.rule.engine.engine.DmnEngine;
 import com.axonivy.utils.dmn.rule.engine.engine.DmnResult;
-import com.axonivy.utils.dmn.rule.engine.engine.entity.Message;
+import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage;
+import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage.Severity;
 import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineApiException;
 
 import tools.jackson.core.type.TypeReference;
@@ -39,7 +40,7 @@ public class MockDmnEngine implements DmnEngine {
 
   private record Decision(String decisionName, Object result, List<Finding> messages, String evaluationStatus) {}
 
-  private record Finding(String severity, String message, String messageType, String sourceId) {}
+  private record Finding(Severity severity, String message, String messageType, String sourceId) {}
 
   private static final List<Call> CALLS = new CopyOnWriteArrayList<>();
   private static volatile Function<Call, String> evaluate;
@@ -102,7 +103,7 @@ public class MockDmnEngine implements DmnEngine {
   }
 
   @Override
-  public List<Message> validate(String dmn) {
+  public List<DmnMessage> validate(String dmn) {
     return messages(MAPPER.readValue(validateJson(dmn), new TypeReference<List<Finding>>() {}));
   }
 
@@ -160,9 +161,9 @@ public class MockDmnEngine implements DmnEngine {
     finding.put("message", message);
   }
 
-  private static List<Message> messages(List<Finding> findings) {
+  private static List<DmnMessage> messages(List<Finding> findings) {
     return listOf(findings).stream()
-        .map(finding -> new Message(finding.severity() == null ? Message.ERROR : finding.severity(),
+        .map(finding -> new DmnMessage(finding.severity() == null ? Severity.ERROR : finding.severity(),
             finding.message(), finding.messageType(), finding.sourceId()))
         .toList();
   }

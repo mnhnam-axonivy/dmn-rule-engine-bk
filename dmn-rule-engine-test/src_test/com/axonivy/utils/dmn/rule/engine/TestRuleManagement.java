@@ -49,6 +49,8 @@ class TestRuleManagement {
     Map<String, Object> info = (Map<String, Object>) result(call("ruleManagementInfo()", Map.of()));
 
     assertThat((String) info.get("editorLink")).as("the start of the DMN editor dialog").endsWith("/editRule.ivp");
+    assertThat(info).as("the internal JIT executor, whose rules can always be edited")
+        .containsEntry("engine", "INTERNAL_JIT").containsEntry("editable", true);
   }
 
   @Test

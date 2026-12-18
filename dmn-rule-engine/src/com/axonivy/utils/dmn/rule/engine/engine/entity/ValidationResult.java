@@ -2,12 +2,9 @@ package com.axonivy.utils.dmn.rule.engine.engine.entity;
 
 import java.util.List;
 
-/**
- * Whether the DMN engine accepts a DMN file, and what it found.
- */
-public record ValidationResult(boolean valid, List<Message> messages) {
+public record ValidationResult(boolean valid, List<DmnMessage> messages) {
 
-  public List<Message> messages() {
-    return messages == null ? List.of() : messages;
+  public ValidationResult {
+    messages = messages == null ? List.of() : List.copyOf(messages);
   }
 }

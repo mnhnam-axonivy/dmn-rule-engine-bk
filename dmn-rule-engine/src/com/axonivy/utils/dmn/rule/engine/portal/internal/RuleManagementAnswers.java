@@ -4,6 +4,7 @@ import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
 
@@ -11,7 +12,8 @@ import org.apache.commons.lang3.StringUtils;
 
 import com.axonivy.utils.dmn.rule.engine.dmn.DmnModelInfo;
 import com.axonivy.utils.dmn.rule.engine.dmn.ProjectDmnFiles.DmnFile;
-import com.axonivy.utils.dmn.rule.engine.engine.entity.Message;
+import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage;
+import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage.Severity;
 import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineApiException;
 import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineTimeoutException;
 import com.axonivy.utils.dmn.rule.engine.portal.RuleManagement;
@@ -116,8 +118,8 @@ public final class RuleManagementAnswers {
     return map;
   }
 
-  public static String text(Message message) {
-    String severity = StringUtils.defaultIfBlank(message.severity(), Message.ERROR);
+  public static String text(DmnMessage message) {
+    Severity severity = Objects.requireNonNullElse(message.severity(), Severity.ERROR);
     String source = StringUtils.isBlank(message.sourceId()) ? "" : " (" + message.sourceId() + ")";
     return severity + ": " + message.message() + source;
   }

@@ -15,7 +15,7 @@ import com.axonivy.utils.dmn.rule.engine.demo.DiscountTable;
 import com.axonivy.utils.dmn.rule.engine.demo.Invoice;
 import com.axonivy.utils.dmn.rule.engine.demo.InvoiceSamples;
 import com.axonivy.utils.dmn.rule.engine.dmn.ProjectDmnFiles;
-import com.axonivy.utils.dmn.rule.engine.engine.entity.Message;
+import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage;
 import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineApiException;
 import com.axonivy.utils.dmn.rule.engine.test.Recommendation;
 import com.axonivy.utils.dmn.rule.engine.test.TestData;
@@ -126,7 +126,7 @@ class RuleEngineJitTest {
             "$1&gt;= date(&quot;2026-12-01&quot;)$2");
     assertThat(dmn).as("the rule of the test, in the place of the placeholder").doesNotContain("<text>null</text>")
         .contains("&gt;= date(&quot;2026-12-01&quot;)").isNotEqualTo(generated);
-    assertThat(RuleEngine.client().validate(dmn).messages()).extracting(Message::severity).doesNotContain(Message.ERROR);
+    assertThat(RuleEngine.client().validate(dmn).messages()).noneMatch(DmnMessage::isError);
     ModelDeployer.register(RuleEngine.client(), VersionStore.current(), "generated-rule",
         RegisterVersionRequest.builder().content(dmn).source(VersionSource.API).build());
 

@@ -54,7 +54,7 @@ Designer serves it too. To upgrade, put the file of the new release (`npm pack
 
 | Command | What runs |
 | --- | --- |
-| `mvn verify` | The tests of the connector (versions and their life cycle in the file area, Business Rule Task, evaluation of a version, Portal bridge, bundled editor) with a mocked DMN engine, and `RuleEngineJitTest`: the demo invoice and the test processes with the real DMN engine, including a rule changed and an input added as in the Portal, and the files New DMN Rule writes. |
+| `mvn verify` | The tests of the connector (versions and their life cycle in the file area, Business Rule Task, evaluation of a version, Portal bridge, bundled editor) with a mocked DMN engine; `TestJitDmnEngine` and `TestJitDmnModelValidator`: the DMN engine and its validator; and `RuleEngineJitTest`: the demo invoice and the test processes with the real DMN engine, including a rule changed and an input added as in the Portal, and the files New DMN Rule writes. |
 | `pnpm run check` in `dmn-rule-engine-vscode` | The VS Code extension, with Node.js 24 and pnpm: type check, lint, format check, tests and the check of the texts. `pnpm run package` builds its `.vsix`. |
 
 `RuleEngineJitTest` and `TestBusinessRuleTask` read the files of the generator of the extension from
@@ -77,16 +77,16 @@ Everything is under `com.axonivy.utils.dmn.rule.engine`.
 
 | Package | Content |
 | --- | --- |
-| (root) | `BusinessRuleTask`, the program element; `RuleEngine`, the Java API; `RuleEngineConfig` |
-| `engine` | The DMN engine: `RuleEngineClient`, `DmnEngine` (a JIT executor), its result, findings and exceptions; in `internal` the client of the engine inside the Ivy Engine |
-| `jit` | `JitDmnEngine`: the JIT executor of Apache KIE |
+| (root) | `BusinessRuleTask`, the program element; `RuleEngine`, the Java API; `Constants` |
+| `engine` | The DMN engine: `RuleEngineClient`, `DmnEngine` (a JIT executor), its result, its errors and warnings (`DmnMessage`) and exceptions; in `internal` the client of the engine inside the Ivy Engine and `KieClassLoader` |
+| `jit` | `JitDmnEngine`: the JIT executor of Apache KIE; `JitDmnModelValidator`: the checks of KIE's validator and of PMML imports |
 | `evaluation` | `Evaluator`: evaluates a stored version |
 | `version` | `VersionStore` and `ModelDeployer`: the versions in the file area and their life cycle |
 | `dmn` | What a `.dmn` file declares, the files of the projects, field changes and types that are not supported |
 | `mapping` | Process data and DMN values: types, conversion, fields found by name |
 | `portal` | `RuleManagement`, the bridge to the Portal |
 | `program/internal` | The Business Rule Task: its mask, its configuration (`Conf`), input and result mapping |
-| `utils` | What several packages share: `JsonUtils`, `DmnUtils`, `TypeUtils`, `FieldPathUtils`, `FileCache`, `IvyVar` |
+| `utils` | What several packages share: `JsonUtils`, `DmnMessageUtils` and `DmnResultUtils` (messages and results of KIE), `DmnUtils`, `TypeUtils`, `FieldPathUtils`, `FileCache` |
 
 ## The DMN engine
 
@@ -97,25 +97,40 @@ engine: external engines are not supported.
 - `Engines` creates the client with `JitDmnEngine.instance()` of the package `jit`, which implements
   `engine.DmnEngine`.
 - `engine.RuleEngineClient`: `validate(dmn)` and `evaluate(dmn, input)`. A call that takes longer than
-  `com.axonivy.utils.dmn.rule.engine.timeoutSeconds` fails with a timeout; a model the engine cannot read is
-  `INVALID_MODEL`.
+  `Constants.TIMEOUT_MILLIS` (10 seconds) fails with a timeout; a model the engine cannot read is `INVALID_MODEL`.
+  The timeout is not configurable; tests set a shorter one with `RuleEngineClient.builder().timeoutMillis(...)`, which
+  rejects 0 ms or less with an `IllegalArgumentException`.
+  The calls run on worker threads: at most `Constants.MAX_RUNNING_CALLS` (16) at once, with
+  `Constants.MAX_WAITING_CALLS` (1,000) more waiting; beyond that a call fails at once with a `RuleEngineException`.
+  KIE ignores the interrupt of a timed-out call, so such a call keeps its worker until it ends. A call that times out
+  or is interrupted while it waits leaves the queue at once.
 - `JitDmnEngine` does what the Kogito JIT executor does for `/jitdmn/dmnresult` and
-  `/jitdmn/validate`, and keeps the compiled files by their content (64), so a version is compiled once. The jar of the
+  `/jitdmn/validate`: it compiles the DMN file of every call and keeps nothing. Only the inputs that the model
+  declares reach KIE: KIE would take a key with the name of a decision as the result of that decision and skip the
+  decision, so a caller could override what the rules decide. The jar of the
   executor, `jitexecutor-dmn`, is not used: its `META-INF/beans.xml` holds no XML element, and the CDI scan of the Ivy
   web server fails on it. `engine.DmnResult` is what the connector reads from the engine: every decision with its
-  result, status and findings.
+  result, status, errors and warnings. A Java array in a result, e.g. the value of an input of type Any that a Java
+  caller passes, becomes a list; the Business Rule Task already passes lists.
+- KIE loads its services through the context class loader, so `JitDmnEngine` and `JitDmnModelValidator` call KIE
+  inside `engine.internal.KieClassLoader.run`, with the class loader of the connector. `DmnUtils.read` needs no such step: the
+  DMN marshaller loads its classes with its own class loader.
 - `evaluation.Evaluator` evaluates a stored version: it hands the DMN file of the version to the engine, keeps the
   decision that was asked for and answers `EvaluateResponse`, or `DECISION_NOT_FOUND` and `EVALUATION_FAILED`.
 - Tests replace the DMN engine by `MockDmnEngine` of the test project (`RuleEngine.engine(...)`), which answers in
-  the JSON of the executor.
+  the JSON of the executor. The engine stays replaced after such a test: tests of the real engine through `RuleEngine`,
+  `RuleEngineJitTest` and `TestDmnEngines`, select it with `RuleEngine.engine(null)` before each test;
+  `TestJitDmnEngine` and `TestJitDmnModelValidator` call the classes of `jit` directly.
 
 ### The jars of Apache KIE
 
 `kie-dmn-core` and `kie-dmn-validation` 10.2.0 bring 55 jars (27 MB). `dmn-rule-engine/pom.xml` excludes the 28 that
 are not used to validate or evaluate DMN and keeps 27 (16 MB); its comments say why for each: the Java compiler and the
 rule language of Drools (DMN compiles no Java and parses no DRL), DMN models that call a PMML model, with Jackson 2 (no
-PMML engine is bundled, such a model is `INVALID_MODEL` either way), and helpers that nothing loads. `mvn verify` gives
-the same results with the 27 jars as with the 55.
+PMML engine is bundled), and helpers that nothing loads. `mvn verify` gives the same results with the 27 jars as with
+the 55. Without the PMML jars, KIE fails on a PMML import with a missing class; so `JitDmnModelValidator` checks the
+imports first: `validate` reports an error and `evaluate` throws `INVALID_MODEL`, both with "The DMN engine cannot
+import PMML models."
 
 Some jars look optional but are needed: `Saxon-HE` with `xmlresolver` for the FEEL functions `matches()` and
 `replace()`, `big-math` for `sqrt`, `log`, `exp`, `stddev` and `**`, `javaparser-core` for the compilation of every

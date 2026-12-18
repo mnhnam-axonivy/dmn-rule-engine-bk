@@ -2,53 +2,39 @@ package com.axonivy.utils.dmn.rule.engine.jit;
 
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
-import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
-import org.apache.commons.collections4.map.LRUMap;
+import org.kie.dmn.api.core.DMNContext;
 import org.kie.dmn.api.core.DMNMessage;
 import org.kie.dmn.api.core.DMNModel;
+import org.kie.dmn.api.core.DMNResult;
 import org.kie.dmn.api.core.DMNRuntime;
-import org.kie.dmn.core.compiler.profiles.ExtendedDMNProfile;
 import org.kie.dmn.core.internal.utils.DMNRuntimeBuilder;
 import org.kie.dmn.core.internal.utils.DynamicDMNContextBuilder;
-import org.kie.dmn.validation.DMNValidator;
-import org.kie.dmn.validation.DMNValidator.Validation;
-import org.kie.dmn.validation.DMNValidatorFactory;
 import org.kie.internal.io.ResourceFactory;
 
-import com.axonivy.utils.dmn.rule.engine.dmn.internal.DmnHash;
 import com.axonivy.utils.dmn.rule.engine.engine.DmnEngine;
 import com.axonivy.utils.dmn.rule.engine.engine.DmnResult;
-import com.axonivy.utils.dmn.rule.engine.engine.entity.Message;
+import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage;
 import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineApiException;
+import com.axonivy.utils.dmn.rule.engine.engine.internal.KieClassLoader;
+import com.axonivy.utils.dmn.rule.engine.utils.DmnMessageUtils;
+import com.axonivy.utils.dmn.rule.engine.utils.DmnResultUtils;
 
-/**
- * The JIT executor of Apache KIE in this JVM: the DMN engine of the connector. Unlike the JIT runner, it keeps the
- * compiled files, by content.
- */
 public final class JitDmnEngine implements DmnEngine {
 
   private interface Errors {
     String UNREADABLE_MODEL = "The DMN engine cannot read the model: %s";
   }
 
-  private static final int COMPILED_FILES = 64;
-
   private static final JitDmnEngine INSTANCE = new JitDmnEngine();
 
+  private final JitDmnModelValidator validator = new JitDmnModelValidator();
+
   private record Compiled(DMNRuntime runtime, DMNModel model) {}
-
-  /** Lazy, so that it is created inside {@link #inEngine(Supplier)}. */
-  private static final class Validator {
-    static final DMNValidator INSTANCE = DMNValidatorFactory.newValidator(List.of(new ExtendedDMNProfile()));
-  }
-
-  /** LRU by content hash. */
-  private final Map<String, Compiled> compiled = Collections.synchronizedMap(new LRUMap<>(COMPILED_FILES));
 
   private JitDmnEngine() {}
 
@@ -57,60 +43,57 @@ public final class JitDmnEngine implements DmnEngine {
   }
 
   @Override
-  public List<Message> validate(String dmn) {
-    return inEngine(() -> DmnMessages.of(Validator.INSTANCE.validate(new StringReader(dmn == null ? "" : dmn),
-        Validation.VALIDATE_SCHEMA, Validation.VALIDATE_MODEL, Validation.VALIDATE_COMPILATION,
-        Validation.ANALYZE_DECISION_TABLE)));
+  public List<DmnMessage> validate(String dmn) {
+    return validator.validate(dmn == null ? "" : dmn);
   }
 
   @Override
   public DmnResult evaluate(String dmn, Map<String, Object> input) {
-    return inEngine(() -> {
-      Compiled model = compiled(dmn);
-      var context = new DynamicDMNContextBuilder(model.runtime().newContext(), model.model())
-          .populateContextWith(input);
-      return DmnResults.of(model.runtime().evaluateAll(model.model(), context));
+    return KieClassLoader.run(() -> {
+      Compiled compiled = compile(dmn == null ? "" : dmn);
+      DMNRuntime runtime = compiled.runtime();
+      DMNModel model = compiled.model();
+
+      Map<String, Object> inputs = inputsOf(model, input);
+      DMNContext context = new DynamicDMNContextBuilder(runtime.newContext(), model).populateContextWith(inputs);
+      DMNResult result = runtime.evaluateAll(model, context);
+      return DmnResultUtils.of(result);
     });
   }
 
-  private Compiled compiled(String dmn) {
-    String fingerprint = DmnHash.of(dmn == null ? "" : dmn);
-    Compiled known = compiled.get(fingerprint);
-    if (known != null) {
-      return known;
-    }
-    Compiled fresh = compile(dmn);
-    compiled.put(fingerprint, fresh);
-    return fresh;
+  /** KIE would take a key with the name of a decision as its result, and skip the decision. */
+  private static Map<String, Object> inputsOf(DMNModel model, Map<String, Object> input) {
+    var inputs = new HashMap<String, Object>();
+    input.forEach((name, value) -> {
+      if (model.getInputByName(name) != null) {
+        inputs.put(name, value);
+      }
+    });
+    return inputs;
   }
 
-  private static Compiled compile(String dmn) {
+  private Compiled compile(String dmn) {
+    validator.requireSupported(dmn);
     try {
-      var resource = ResourceFactory.newReaderResource(new StringReader(dmn == null ? "" : dmn),
-          StandardCharsets.UTF_8.name());
-      DMNRuntime runtime = DMNRuntimeBuilder.fromDefaults().buildConfiguration().fromResources(List.of(resource))
+      var resource = ResourceFactory.newReaderResource(new StringReader(dmn), StandardCharsets.UTF_8.name());
+      var runtimeBuilder = DMNRuntimeBuilder.fromDefaults().buildConfiguration();
+      DMNRuntime runtime = runtimeBuilder.fromResources(List.of(resource))
           .getOrElseThrow(ex -> new IllegalStateException(ex.getMessage(), ex));
       DMNModel model = runtime.getModels().get(0);
       if (model.hasErrors()) {
-        throw new IllegalStateException(model.getMessages(DMNMessage.Severity.ERROR).stream()
-            .map(DMNMessage::getText).collect(Collectors.joining(", ")));
+        throw new IllegalStateException(errorsOf(model));
       }
       return new Compiled(runtime, model);
     } catch (RuntimeException ex) {
-      throw RuleEngineApiException.of(RuleEngineApiException.INVALID_MODEL,
-          Errors.UNREADABLE_MODEL.formatted(DmnMessages.readable(ex.getMessage())), null, ex);
+      var reason = DmnMessageUtils.readable(ex.getMessage());
+      var message = Errors.UNREADABLE_MODEL.formatted(reason);
+      throw RuleEngineApiException.of(RuleEngineApiException.INVALID_MODEL, message, null, ex);
     }
   }
 
-  /** KIE finds its services through the context class loader, which must hold its jars. */
-  private static <T> T inEngine(Supplier<T> call) {
-    var thread = Thread.currentThread();
-    var previous = thread.getContextClassLoader();
-    thread.setContextClassLoader(JitDmnEngine.class.getClassLoader());
-    try {
-      return call.get();
-    } finally {
-      thread.setContextClassLoader(previous);
-    }
+  private static String errorsOf(DMNModel model) {
+    return model.getMessages(DMNMessage.Severity.ERROR).stream()
+        .map(DMNMessage::getText)
+        .collect(Collectors.joining(", "));
   }
 }

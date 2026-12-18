@@ -5,7 +5,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
-import com.axonivy.utils.dmn.rule.engine.engine.entity.Message;
+import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage;
+import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage.Severity;
 import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineApiException;
 import com.axonivy.utils.dmn.rule.engine.mapping.DmnType;
 import com.axonivy.utils.dmn.rule.engine.mapping.MappedType;
@@ -62,7 +63,8 @@ public final class UnsupportedTypes {
     List<String> findings = info == null ? List.of() : of(info);
     if (!findings.isEmpty()) {
       throw RuleEngineApiException.of(RuleEngineApiException.UNSUPPORTED_TYPE,
-          summary(Summaries.THE_MODEL.formatted(model), findings), findings.stream().map(Message::error).toList(), null);
+          summary(Summaries.THE_MODEL.formatted(model), findings),
+          findings.stream().map(finding -> new DmnMessage(Severity.ERROR, finding, null, null)).toList(), null);
     }
   }
 
