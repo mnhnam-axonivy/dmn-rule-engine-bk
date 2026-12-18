@@ -5,7 +5,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
@@ -27,6 +26,7 @@ import com.axonivy.utils.dmn.rule.engine.engine.DmnResult;
 import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage;
 import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage.Severity;
 import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineApiException;
+import com.axonivy.utils.dmn.rule.engine.engine.internal.KieClassLoader;
 import com.axonivy.utils.dmn.rule.engine.utils.DmnMessageUtils;
 import com.axonivy.utils.dmn.rule.engine.utils.DmnResultUtils;
 
@@ -43,7 +43,7 @@ public final class JitDmnEngine implements DmnEngine {
 
   private record Compiled(DMNRuntime runtime, DMNModel model) {}
 
-  /** Lazy, so that KIE creates them inside {@link #inEngine(Supplier)}. */
+  /** Lazy, so that KIE creates them inside {@link KieClassLoader#run}. */
   private static final class Validator {
     static final DMNValidator INSTANCE = DMNValidatorFactory.newValidator(List.of(new ExtendedDMNProfile()));
   }
@@ -61,7 +61,7 @@ public final class JitDmnEngine implements DmnEngine {
   @Override
   public List<DmnMessage> validate(String dmn) {
     var source = dmn == null ? "" : dmn;
-    return inEngine(() -> importsPmml(source)
+    return KieClassLoader.run(() -> importsPmml(source)
         ? List.of(new DmnMessage(Severity.ERROR, Errors.PMML, null, null))
         : DmnMessageUtils.of(Validator.INSTANCE.validate(new StringReader(source), Validation.VALIDATE_SCHEMA,
             Validation.VALIDATE_MODEL, Validation.VALIDATE_COMPILATION, Validation.ANALYZE_DECISION_TABLE)));
@@ -69,7 +69,7 @@ public final class JitDmnEngine implements DmnEngine {
 
   @Override
   public DmnResult evaluate(String dmn, Map<String, Object> input) {
-    return inEngine(() -> {
+    return KieClassLoader.run(() -> {
       Compiled model = compile(dmn);
       var context = new DynamicDMNContextBuilder(model.runtime().newContext(), model.model())
           .populateContextWith(inputsOf(model.model(), input));
@@ -117,18 +117,6 @@ public final class JitDmnEngine implements DmnEngine {
           .anyMatch(anImport -> StringUtils.startsWith(anImport.getImportType(), PMML_IMPORT_TYPE));
     } catch (RuntimeException ex) {
       return false;
-    }
-  }
-
-  /** KIE loads its services through the context class loader. */
-  private static <T> T inEngine(Supplier<T> call) {
-    var thread = Thread.currentThread();
-    var previous = thread.getContextClassLoader();
-    thread.setContextClassLoader(JitDmnEngine.class.getClassLoader());
-    try {
-      return call.get();
-    } finally {
-      thread.setContextClassLoader(previous);
     }
   }
 }

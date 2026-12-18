@@ -78,7 +78,7 @@ Everything is under `com.axonivy.utils.dmn.rule.engine`.
 | Package | Content |
 | --- | --- |
 | (root) | `BusinessRuleTask`, the program element; `RuleEngine`, the Java API; `Constants` |
-| `engine` | The DMN engine: `RuleEngineClient`, `DmnEngine` (a JIT executor), its result, its errors and warnings (`DmnMessage`) and exceptions; in `internal` the client of the engine inside the Ivy Engine |
+| `engine` | The DMN engine: `RuleEngineClient`, `DmnEngine` (a JIT executor), its result, its errors and warnings (`DmnMessage`) and exceptions; in `internal` the client of the engine inside the Ivy Engine and `KieClassLoader` |
 | `jit` | `JitDmnEngine`: the JIT executor of Apache KIE |
 | `evaluation` | `Evaluator`: evaluates a stored version |
 | `version` | `VersionStore` and `ModelDeployer`: the versions in the file area and their life cycle |
@@ -109,6 +109,9 @@ engine: external engines are not supported.
   executor, `jitexecutor-dmn`, is not used: its `META-INF/beans.xml` holds no XML element, and the CDI scan of the Ivy
   web server fails on it. `engine.DmnResult` is what the connector reads from the engine: every decision with its
   result, status, errors and warnings.
+- KIE loads its services through the context class loader, so `JitDmnEngine` calls KIE inside
+  `engine.internal.KieClassLoader.run`, with the class loader of the connector. `DmnUtils.read` needs no such step: the
+  DMN marshaller loads its classes with its own class loader.
 - `evaluation.Evaluator` evaluates a stored version: it hands the DMN file of the version to the engine, keeps the
   decision that was asked for and answers `EvaluateResponse`, or `DECISION_NOT_FOUND` and `EVALUATION_FAILED`.
 - Tests replace the DMN engine by `MockDmnEngine` of the test project (`RuleEngine.engine(...)`), which answers in
