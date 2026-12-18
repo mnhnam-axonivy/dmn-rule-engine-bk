@@ -88,6 +88,19 @@ class TestDmnEngines {
         .hasMessageContaining(message);
   }
 
+  @Test
+  void interruptedCaller_throwsRuleEngineException() {
+    var client = RuleEngineClient.builder().engine(engine(TestDmnEngines::slow)).build();
+    Thread.currentThread().interrupt();
+    try {
+      assertThatThrownBy(() -> client.evaluate(NO_DMN, Map.of())).isExactlyInstanceOf(RuleEngineException.class)
+          .hasMessageContaining("aborted");
+      assertThat(Thread.currentThread().isInterrupted()).isTrue();
+    } finally {
+      Thread.interrupted();
+    }
+  }
+
   @SuppressWarnings("unused")
   static Stream<Arguments> failingEngines() {
     return Stream.of(

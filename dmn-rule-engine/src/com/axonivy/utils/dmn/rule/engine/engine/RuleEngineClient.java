@@ -29,6 +29,7 @@ public class RuleEngineClient {
   private static final ExecutorService CALLS = Executors.newCachedThreadPool(Thread.ofPlatform()
       .name("rule-engine-dmn-", 1)
       .daemon()
+      .inheritInheritableThreadLocals(false)
       .factory());
 
   private final DmnEngine engine;
@@ -65,7 +66,7 @@ public class RuleEngineClient {
     } catch (InterruptedException ex) {
       future.cancel(true);
       Thread.currentThread().interrupt();
-      throw new RuleEngineTimeoutException(Errors.ABORTED, ex);
+      throw new RuleEngineException(Errors.ABORTED, ex);
     } catch (ExecutionException ex) {
       if (ex.getCause() instanceof RuleEngineException known) {
         throw known;

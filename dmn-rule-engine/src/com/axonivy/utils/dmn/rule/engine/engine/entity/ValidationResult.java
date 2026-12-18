@@ -4,7 +4,7 @@ import java.util.List;
 
 public record ValidationResult(boolean valid, List<DmnMessage> messages) {
 
-  public List<DmnMessage> messages() {
-    return messages == null ? List.of() : messages;
+  public ValidationResult {
+    messages = messages == null ? List.of() : List.copyOf(messages);
   }
 }
