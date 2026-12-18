@@ -20,7 +20,7 @@ public final class DmnResultUtils {
         decision.getEvaluationStatus().name(), DmnMessageUtils.of(decision.getMessages()));
   }
 
-  /** As in the JSON of the JIT runner, e.g. a whole number as Integer, not BigDecimal. */
+  /** Through JSON, so that e.g. a whole number is an Integer, not a BigDecimal. */
   private static Object asJson(Object result) {
     var stub = MarshallingStubUtils.stubDMNResult(result, String::valueOf);
     return stub == null ? null : JsonUtils.fromJson(JsonUtils.toJson(stub), Object.class);

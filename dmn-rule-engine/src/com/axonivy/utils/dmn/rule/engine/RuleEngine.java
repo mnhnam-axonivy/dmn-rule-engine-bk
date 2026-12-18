@@ -23,7 +23,6 @@ import com.axonivy.utils.dmn.rule.engine.version.entity.VersionSource;
 
 import ch.ivyteam.ivy.application.project.Project;
 
-/** Java API of the rule engine: evaluate decisions and manage the versions of DMN models. */
 public final class RuleEngine {
 
   private interface Errors {
@@ -34,9 +33,6 @@ public final class RuleEngine {
 
   private RuleEngine() {}
 
-  /**
-   * @return the client of the internal JIT executor
-   */
   public static RuleEngineClient client() {
     if (engine != null) {
       return RuleEngineClient.builder().engine(engine).build();
@@ -44,7 +40,7 @@ public final class RuleEngine {
     return Engines.client();
   }
 
-  /** Overrides the engine, e.g. in tests; null restores the application's engine. */
+  /** Replaces the engine, e.g. in tests; null restores the default. */
   public static void engine(DmnEngine replacement) {
     engine = replacement;
   }

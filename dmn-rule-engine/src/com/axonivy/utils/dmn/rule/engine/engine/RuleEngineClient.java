@@ -17,7 +17,6 @@ import com.axonivy.utils.dmn.rule.engine.engine.entity.ValidationResult;
 import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineException;
 import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineTimeoutException;
 
-/** The DMN engine, a JIT executor: it evaluates the DMN file each call carries, within the timeout. */
 public class RuleEngineClient {
 
   private interface Errors {
@@ -89,7 +88,6 @@ public class RuleEngineClient {
       return this;
     }
 
-    /** @param timeoutMillis how long a call may take; {@link Constants#TIMEOUT_MILLIS} if not set */
     public Builder timeoutMillis(long timeoutMillis) {
       this.timeoutMillis = timeoutMillis;
       return this;

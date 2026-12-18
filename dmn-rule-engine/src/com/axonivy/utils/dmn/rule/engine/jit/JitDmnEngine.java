@@ -25,10 +25,6 @@ import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineApiException
 import com.axonivy.utils.dmn.rule.engine.utils.DmnMessageUtils;
 import com.axonivy.utils.dmn.rule.engine.utils.DmnResultUtils;
 
-/**
- * The JIT executor of Apache KIE in this JVM: the DMN engine of the connector. It compiles the DMN file of every call
- * and keeps nothing.
- */
 public final class JitDmnEngine implements DmnEngine {
 
   private interface Errors {
@@ -39,7 +35,7 @@ public final class JitDmnEngine implements DmnEngine {
 
   private record Compiled(DMNRuntime runtime, DMNModel model) {}
 
-  /** Lazy, so that it is created inside {@link #inEngine(Supplier)}. */
+  /** Lazy, so that KIE creates it inside {@link #inEngine(Supplier)}. */
   private static final class Validator {
     static final DMNValidator INSTANCE = DMNValidatorFactory.newValidator(List.of(new ExtendedDMNProfile()));
   }
@@ -85,7 +81,7 @@ public final class JitDmnEngine implements DmnEngine {
     }
   }
 
-  /** KIE finds its services through the context class loader, which must hold its jars. */
+  /** KIE loads its services through the context class loader. */
   private static <T> T inEngine(Supplier<T> call) {
     var thread = Thread.currentThread();
     var previous = thread.getContextClassLoader();

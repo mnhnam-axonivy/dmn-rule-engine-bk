@@ -5,7 +5,6 @@ import com.axonivy.utils.dmn.rule.engine.jit.JitDmnEngine;
 
 import ch.ivyteam.ivy.environment.Ivy;
 
-/** The client of the DMN engine: the JIT executor of Apache KIE inside the Ivy Engine. */
 public final class Engines {
 
   private interface Logs {

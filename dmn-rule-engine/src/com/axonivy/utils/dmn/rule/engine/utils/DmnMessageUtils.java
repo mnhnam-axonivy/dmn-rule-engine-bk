@@ -8,7 +8,6 @@ import org.kie.dmn.api.core.DMNMessage;
 import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage;
 import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage.Severity;
 
-/** Turns the messages of Apache KIE into errors and warnings; its INFO messages are left out. */
 public final class DmnMessageUtils {
 
   private interface EngineTexts {
@@ -27,7 +26,7 @@ public final class DmnMessageUtils {
         .toList();
   }
 
-  /** Strips the engine's prefix and its "null" file name. */
+  /** Strips KIE's "DMN: " prefix and its "null" file name. */
   public static String readable(String text) {
     if (text == null) {
       return "";
