@@ -161,7 +161,7 @@ ab.
 | BPMN-Fehler | Ursache |
 | --- | --- |
 | `rule:engine:timeout` | Die Engine hat nicht innerhalb von 10 Sekunden geantwortet. |
-| `rule:engine:dmn` | Das Modell oder die Entscheidung ist unbekannt, es gibt keine aktive Version, die DMN-Datei ist ungültig oder verwendet einen nicht unterstützten Typ, oder die Auswertung ist fehlgeschlagen. Das Fehlerattribut `ruleEngineCode` enthält die Details, z. B. `NO_ACTIVE_VERSION`. |
+| `rule:engine:dmn` | Das Modell oder die Entscheidung ist unbekannt, es gibt keine aktive Version, die DMN-Datei ist ungültig oder verwendet einen nicht unterstützten Typ, die Auswertung ist fehlgeschlagen, oder die Engine ist mit zu vielen Aufrufen ausgelastet. Das Fehlerattribut `ruleEngineCode` enthält die Details, z. B. `NO_ACTIVE_VERSION`. |
 | `rule:engine:mapping` | Es ist keine Entscheidung ausgewählt, es gibt kein Eingabeobjekt, ein Feld fehlt, ein Ergebnis passt nicht in sein Feld, oder ein Typ wird nicht unterstützt. |
 
 Der Task wertet immer die **aktive** Version eines Modells aus und vermerkt diese Version am Case im Custom Field

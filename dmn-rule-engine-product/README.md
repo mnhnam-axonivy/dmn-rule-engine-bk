@@ -133,7 +133,7 @@ Catch errors with an Error Boundary Event or an Error Start Event. The code `rul
 | BPMN error | Raised when |
 | --- | --- |
 | `rule:engine:timeout` | The engine did not answer within 10 seconds. |
-| `rule:engine:dmn` | The model or decision is unknown, there is no active version, the DMN file is invalid or uses an unsupported type, or evaluation failed. The error attribute `ruleEngineCode` holds the detail, for example `NO_ACTIVE_VERSION`. |
+| `rule:engine:dmn` | The model or decision is unknown, there is no active version, the DMN file is invalid or uses an unsupported type, evaluation failed, or the engine is busy with too many calls. The error attribute `ruleEngineCode` holds the detail, for example `NO_ACTIVE_VERSION`. |
 | `rule:engine:mapping` | No decision is selected, there is no input object, a field is missing, a result does not fit its field, or a type is not supported. |
 
 The task always evaluates the **active** version of a model and records that version on the case in the custom field

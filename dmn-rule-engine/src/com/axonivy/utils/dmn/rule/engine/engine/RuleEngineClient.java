@@ -1,11 +1,13 @@
 package com.axonivy.utils.dmn.rule.engine.engine;
 
 import java.util.Map;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
@@ -23,14 +25,11 @@ public class RuleEngineClient {
     String TIMEOUT = "The DMN engine did not answer within %d ms.";
     String ABORTED = "The call to the DMN engine was aborted.";
     String FAILED = "The DMN engine failed: %s";
+    String BUSY = "The DMN engine is busy: too many calls are waiting.";
     String NO_ENGINE = "A client needs a DMN engine.";
   }
 
-  private static final ExecutorService CALLS = Executors.newCachedThreadPool(Thread.ofPlatform()
-      .name("rule-engine-dmn-", 1)
-      .daemon()
-      .inheritInheritableThreadLocals(false)
-      .factory());
+  private static final ExecutorService CALLS = calls();
 
   private final DmnEngine engine;
   private final long timeoutMillis;
@@ -41,6 +40,15 @@ public class RuleEngineClient {
     }
     this.engine = builder.engine;
     this.timeoutMillis = builder.timeoutMillis;
+  }
+
+  private static ExecutorService calls() {
+    var threads = Thread.ofPlatform().name("rule-engine-dmn-", 1).daemon().inheritInheritableThreadLocals(false)
+        .factory();
+    var pool = new ThreadPoolExecutor(Constants.MAX_RUNNING_CALLS, Constants.MAX_RUNNING_CALLS, 1, TimeUnit.MINUTES,
+        new ArrayBlockingQueue<>(Constants.MAX_WAITING_CALLS), threads);
+    pool.allowCoreThreadTimeOut(true);
+    return pool;
   }
 
   public static Builder builder() {
@@ -57,10 +65,16 @@ public class RuleEngineClient {
   }
 
   private <T> T call(Callable<T> call) {
-    Future<T> future = CALLS.submit(call);
+    Future<T> future;
+    try {
+      future = CALLS.submit(call);
+    } catch (RejectedExecutionException ex) {
+      throw new RuleEngineException(Errors.BUSY, ex);
+    }
     try {
       return future.get(timeoutMillis, TimeUnit.MILLISECONDS);
     } catch (TimeoutException ex) {
+      // KIE ignores the interrupt: a runaway call keeps its worker until it ends.
       future.cancel(true);
       throw new RuleEngineTimeoutException(Errors.TIMEOUT.formatted(timeoutMillis), ex);
     } catch (InterruptedException ex) {
