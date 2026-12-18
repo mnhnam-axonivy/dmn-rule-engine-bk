@@ -30,7 +30,8 @@ class TestDmnResultUtils {
     DMNMessage missingInput = new DMNMessageImpl(DMNMessage.Severity.ERROR, "Required input 'country' not found",
         DMNMessageType.REQ_NOT_FOUND, null);
     var result = new DMNResultImpl(null);
-    result.addDecisionResult(new DMNDecisionResultImpl("_discount", "discount", SUCCEEDED, new BigDecimal("15"), List.of()));
+    result.addDecisionResult(
+        new DMNDecisionResultImpl("_discount", "discount", SUCCEEDED, new BigDecimal("15"), List.of()));
     result.addDecisionResult(new DMNDecisionResultImpl("_rate", "rate", FAILED, null, List.of(missingInput)));
     result.addMessage(missingInput);
 
@@ -52,6 +53,7 @@ class TestDmnResultUtils {
     assertThat(DmnResultUtils.of(kie).decision("discount").orElseThrow().result()).isEqualTo(json);
   }
 
+  @SuppressWarnings("unused")
   static Stream<Arguments> results() {
     return Stream.of(
         argumentSet("whole number", new BigDecimal("15"), 15),
