@@ -86,7 +86,7 @@ Everything is under `com.axonivy.utils.dmn.rule.engine`.
 | `mapping` | Process data and DMN values: types, conversion, fields found by name |
 | `portal` | `RuleManagement`, the bridge to the Portal |
 | `program/internal` | The Business Rule Task: its mask, its configuration (`Conf`), input and result mapping |
-| `utils` | What several packages share: `JsonUtils`, `DmnUtils`, `TypeUtils`, `FieldPathUtils`, `FileCache` |
+| `utils` | What several packages share: `JsonUtils`, `DmnMessageUtils` and `DmnResultUtils` (messages and results of KIE), `DmnUtils`, `TypeUtils`, `FieldPathUtils`, `FileCache` |
 
 ## The DMN engine
 

@@ -22,6 +22,8 @@ import com.axonivy.utils.dmn.rule.engine.engine.DmnEngine;
 import com.axonivy.utils.dmn.rule.engine.engine.DmnResult;
 import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage;
 import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineApiException;
+import com.axonivy.utils.dmn.rule.engine.utils.DmnMessageUtils;
+import com.axonivy.utils.dmn.rule.engine.utils.DmnResultUtils;
 
 /**
  * The JIT executor of Apache KIE in this JVM: the DMN engine of the connector. It compiles the DMN file of every call
@@ -50,7 +52,7 @@ public final class JitDmnEngine implements DmnEngine {
 
   @Override
   public List<DmnMessage> validate(String dmn) {
-    return inEngine(() -> DmnMessages.of(Validator.INSTANCE.validate(new StringReader(dmn == null ? "" : dmn),
+    return inEngine(() -> DmnMessageUtils.of(Validator.INSTANCE.validate(new StringReader(dmn == null ? "" : dmn),
         Validation.VALIDATE_SCHEMA, Validation.VALIDATE_MODEL, Validation.VALIDATE_COMPILATION,
         Validation.ANALYZE_DECISION_TABLE)));
   }
@@ -61,7 +63,7 @@ public final class JitDmnEngine implements DmnEngine {
       Compiled model = compile(dmn);
       var context = new DynamicDMNContextBuilder(model.runtime().newContext(), model.model())
           .populateContextWith(input);
-      return DmnResults.of(model.runtime().evaluateAll(model.model(), context));
+      return DmnResultUtils.of(model.runtime().evaluateAll(model.model(), context));
     });
   }
 
@@ -79,7 +81,7 @@ public final class JitDmnEngine implements DmnEngine {
       return new Compiled(runtime, model);
     } catch (RuntimeException ex) {
       throw RuleEngineApiException.of(RuleEngineApiException.INVALID_MODEL,
-          Errors.UNREADABLE_MODEL.formatted(DmnMessages.readable(ex.getMessage())), null, ex);
+          Errors.UNREADABLE_MODEL.formatted(DmnMessageUtils.readable(ex.getMessage())), null, ex);
     }
   }
 

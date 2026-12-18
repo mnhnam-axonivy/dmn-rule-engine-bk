@@ -1,4 +1,4 @@
-package com.axonivy.utils.dmn.rule.engine.jit;
+package com.axonivy.utils.dmn.rule.engine.utils;
 
 import java.util.List;
 
@@ -9,7 +9,7 @@ import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage;
 import com.axonivy.utils.dmn.rule.engine.engine.entity.DmnMessage.Severity;
 
 /** Turns the messages of Apache KIE into errors and warnings; its INFO messages are left out. */
-public final class DmnMessages {
+public final class DmnMessageUtils {
 
   private interface EngineTexts {
     String PREFIX = "DMN: ";
@@ -17,12 +17,12 @@ public final class DmnMessages {
     String READABLE_NO_FILE = "of the DMN file: ";
   }
 
-  private DmnMessages() {}
+  private DmnMessageUtils() {}
 
   public static List<DmnMessage> of(List<DMNMessage> messages) {
     return messages.stream()
         .filter(message -> message.getLevel() != Level.INFO)
-        .map(DmnMessages::message)
+        .map(DmnMessageUtils::message)
         .distinct()
         .toList();
   }

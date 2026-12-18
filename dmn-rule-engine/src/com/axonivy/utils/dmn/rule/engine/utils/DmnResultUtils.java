@@ -1,24 +1,23 @@
-package com.axonivy.utils.dmn.rule.engine.jit;
+package com.axonivy.utils.dmn.rule.engine.utils;
 
 import org.kie.dmn.api.core.DMNDecisionResult;
 import org.kie.dmn.api.core.DMNResult;
 import org.kie.dmn.core.internal.utils.MarshallingStubUtils;
 
 import com.axonivy.utils.dmn.rule.engine.engine.DmnResult;
-import com.axonivy.utils.dmn.rule.engine.utils.JsonUtils;
 
-public final class DmnResults {
+public final class DmnResultUtils {
 
-  private DmnResults() {}
+  private DmnResultUtils() {}
 
   public static DmnResult of(DMNResult result) {
-    var decisions = result.getDecisionResults().stream().map(DmnResults::decision).toList();
-    return new DmnResult(decisions, DmnMessages.of(result.getMessages()));
+    var decisions = result.getDecisionResults().stream().map(DmnResultUtils::decision).toList();
+    return new DmnResult(decisions, DmnMessageUtils.of(result.getMessages()));
   }
 
   private static DmnResult.Decision decision(DMNDecisionResult decision) {
     return new DmnResult.Decision(decision.getDecisionName(), asJson(decision.getResult()),
-        decision.getEvaluationStatus().name(), DmnMessages.of(decision.getMessages()));
+        decision.getEvaluationStatus().name(), DmnMessageUtils.of(decision.getMessages()));
   }
 
   /** As in the JSON of the JIT runner, e.g. a whole number as Integer, not BigDecimal. */
