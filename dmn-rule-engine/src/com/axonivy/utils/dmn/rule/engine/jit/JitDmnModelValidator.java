@@ -34,11 +34,12 @@ public final class JitDmnModelValidator {
     static final DMNMarshaller INSTANCE = DMNMarshallerFactory.newDefaultMarshaller();
   }
 
+  /** validateUsing compiles the model once; validate(Reader, ...) would compile it once per check. */
   public List<DmnMessage> validate(String dmn) {
     return KieClassLoader.run(() -> importsPmml(dmn)
         ? List.of(new DmnMessage(Severity.ERROR, Errors.PMML, null, null))
-        : DmnMessageUtils.of(Validator.INSTANCE.validate(new StringReader(dmn), Validation.VALIDATE_SCHEMA,
-            Validation.VALIDATE_MODEL, Validation.VALIDATE_COMPILATION, Validation.ANALYZE_DECISION_TABLE)));
+        : DmnMessageUtils.of(Validator.INSTANCE.validateUsing(Validation.VALIDATE_SCHEMA, Validation.VALIDATE_MODEL,
+            Validation.VALIDATE_COMPILATION, Validation.ANALYZE_DECISION_TABLE).theseModels(new StringReader(dmn))));
   }
 
   public void requireSupported(String dmn) {
