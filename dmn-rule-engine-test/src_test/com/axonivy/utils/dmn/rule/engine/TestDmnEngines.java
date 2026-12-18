@@ -34,6 +34,13 @@ import ch.ivyteam.ivy.environment.IvyTest;
 class TestDmnEngines {
 
   private static final String NO_DMN = "<definitions>this is not DMN</definitions>";
+  private static final String PMML_IMPORT = """
+      <definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/" id="pmml" name="pmml"
+          namespace="https://axonivy.com/dmn/pmml">
+        <import importType="http://www.dmg.org/PMML-4_3" namespace="https://axonivy.com/pmml" name="score"
+            locationURI="score.pmml"/>
+      </definitions>
+      """;
 
   /** The other tests of this project replace the engine by MockDmnEngine. */
   @BeforeEach
@@ -42,15 +49,18 @@ class TestDmnEngines {
   }
 
   @Test
-  void validate() {
-    var client = RuleEngine.client();
-    assertThat(client.validate(discount()).valid()).isTrue();
+  void validate_acceptsTheModel() {
+    assertThat(RuleEngine.client().validate(discount()).valid()).isTrue();
+  }
 
-    var result = client.validate(NO_DMN);
+  @ParameterizedTest
+  @MethodSource("unreadableModels")
+  void validate_rejectsWithReadableMessage(String dmn, String message) {
+    var result = RuleEngine.client().validate(dmn);
+
     assertThat(result.valid()).isFalse();
     assertThat(result.messages()).extracting(DmnMessage::message)
-        .anySatisfy(text -> assertThat(text).contains("Cannot find the declaration of element 'definitions'")
-            .doesNotStartWith("DMN: "));
+        .anySatisfy(text -> assertThat(text).contains(message).doesNotStartWith("DMN: "));
   }
 
   @ParameterizedTest
@@ -81,11 +91,19 @@ class TestDmnEngines {
     assertThat(decision.result()).hasToString("15");
   }
 
-  @Test
-  void evaluate_rejectsWhatIsNoDmn() {
-    assertThatThrownBy(() -> RuleEngine.client().evaluate(NO_DMN, Map.of()))
+  @ParameterizedTest
+  @MethodSource("unreadableModels")
+  void evaluate_rejectsAsInvalidModel(String dmn) {
+    assertThatThrownBy(() -> RuleEngine.client().evaluate(dmn, Map.of()))
         .isInstanceOfSatisfying(RuleEngineApiException.class,
             ex -> assertThat(ex.code()).isEqualTo(RuleEngineApiException.INVALID_MODEL));
+  }
+
+  @SuppressWarnings("unused")
+  static Stream<Arguments> unreadableModels() {
+    return Stream.of(
+        argumentSet("no DMN", NO_DMN, "Cannot find the declaration of element 'definitions'"),
+        argumentSet("PMML import", PMML_IMPORT, "cannot import PMML"));
   }
 
   @ParameterizedTest

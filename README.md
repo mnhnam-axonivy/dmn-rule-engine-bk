@@ -116,8 +116,10 @@ engine: external engines are not supported.
 `kie-dmn-core` and `kie-dmn-validation` 10.2.0 bring 55 jars (27 MB). `dmn-rule-engine/pom.xml` excludes the 28 that
 are not used to validate or evaluate DMN and keeps 27 (16 MB); its comments say why for each: the Java compiler and the
 rule language of Drools (DMN compiles no Java and parses no DRL), DMN models that call a PMML model, with Jackson 2 (no
-PMML engine is bundled, such a model is `INVALID_MODEL` either way), and helpers that nothing loads. `mvn verify` gives
-the same results with the 27 jars as with the 55.
+PMML engine is bundled), and helpers that nothing loads. `mvn verify` gives the same results with the 27 jars as with
+the 55. Without the PMML jars, KIE fails on a PMML import with a missing class; so `JitDmnEngine` checks the imports
+first: `validate` reports an error and `evaluate` throws `INVALID_MODEL`, both with "The DMN engine cannot import PMML
+models."
 
 Some jars look optional but are needed: `Saxon-HE` with `xmlresolver` for the FEEL functions `matches()` and
 `replace()`, `big-math` for `sqrt`, `log`, `exp`, `stddev` and `**`, `javaparser-core` for the compilation of every
