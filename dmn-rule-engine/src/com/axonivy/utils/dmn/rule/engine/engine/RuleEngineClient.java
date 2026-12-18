@@ -4,8 +4,7 @@ import java.util.Map;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -29,7 +28,7 @@ public class RuleEngineClient {
     String NO_ENGINE = "A client needs a DMN engine.";
   }
 
-  private static final ExecutorService CALLS = calls();
+  private static final ThreadPoolExecutor CALLS = calls();
 
   private final DmnEngine engine;
   private final long timeoutMillis;
@@ -42,7 +41,7 @@ public class RuleEngineClient {
     this.timeoutMillis = builder.timeoutMillis;
   }
 
-  private static ExecutorService calls() {
+  private static ThreadPoolExecutor calls() {
     var threads = Thread.ofPlatform().name("rule-engine-dmn-", 1).daemon().inheritInheritableThreadLocals(false)
         .factory();
     var pool = new ThreadPoolExecutor(Constants.MAX_RUNNING_CALLS, Constants.MAX_RUNNING_CALLS, 1, TimeUnit.MINUTES,
@@ -65,20 +64,20 @@ public class RuleEngineClient {
   }
 
   private <T> T call(Callable<T> call) {
-    Future<T> future;
+    var task = new FutureTask<>(call);
     try {
-      future = CALLS.submit(call);
+      CALLS.execute(task);
     } catch (RejectedExecutionException ex) {
       throw new RuleEngineException(Errors.BUSY, ex);
     }
     try {
-      return future.get(timeoutMillis, TimeUnit.MILLISECONDS);
+      return task.get(timeoutMillis, TimeUnit.MILLISECONDS);
     } catch (TimeoutException ex) {
       // KIE ignores the interrupt: a runaway call keeps its worker until it ends.
-      future.cancel(true);
+      cancel(task);
       throw new RuleEngineTimeoutException(Errors.TIMEOUT.formatted(timeoutMillis), ex);
     } catch (InterruptedException ex) {
-      future.cancel(true);
+      cancel(task);
       Thread.currentThread().interrupt();
       throw new RuleEngineException(Errors.ABORTED, ex);
     } catch (ExecutionException ex) {
@@ -89,6 +88,12 @@ public class RuleEngineClient {
       throw new RuleEngineException(Errors.FAILED.formatted(StringUtils.defaultIfBlank(cause.getMessage(), cause.toString())),
           cause);
     }
+  }
+
+  /** A cancelled call would keep its place in the queue until a worker takes it. */
+  private static void cancel(FutureTask<?> task) {
+    task.cancel(true);
+    CALLS.remove(task);
   }
 
   public static final class Builder {
