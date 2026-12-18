@@ -50,7 +50,9 @@ class TestDmnResultUtils {
     var kie = new DMNResultImpl(null);
     kie.addDecisionResult(new DMNDecisionResultImpl("_discount", "discount", SUCCEEDED, result, List.of()));
 
-    assertThat(DmnResultUtils.of(kie).decision("discount").orElseThrow().result()).isEqualTo(json);
+    var decision = DmnResultUtils.of(kie).decision("discount").orElseThrow();
+
+    assertThat(decision.result()).isEqualTo(json);
   }
 
   @SuppressWarnings("unused")

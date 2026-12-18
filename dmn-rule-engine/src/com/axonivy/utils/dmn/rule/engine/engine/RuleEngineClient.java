@@ -1,5 +1,6 @@
 package com.axonivy.utils.dmn.rule.engine.engine;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.Callable;
@@ -43,10 +44,15 @@ public class RuleEngineClient {
   }
 
   private static ThreadPoolExecutor calls() {
-    var threads = Thread.ofPlatform().name("rule-engine-dmn-", 1).daemon().inheritInheritableThreadLocals(false)
+    var threads = Thread.ofPlatform()
+        .name("rule-engine-dmn-", 1)
+        .daemon()
+        .inheritInheritableThreadLocals(false)
         .factory();
-    var pool = new ThreadPoolExecutor(Constants.MAX_RUNNING_CALLS, Constants.MAX_RUNNING_CALLS, 1, TimeUnit.MINUTES,
-        new ArrayBlockingQueue<>(Constants.MAX_WAITING_CALLS), threads);
+    int workers = Constants.MAX_RUNNING_CALLS;
+    var waitingCalls = new ArrayBlockingQueue<Runnable>(Constants.MAX_WAITING_CALLS);
+    var pool = new ThreadPoolExecutor(workers, workers, 1, TimeUnit.MINUTES, waitingCalls, threads);
+    // a worker without a call for a minute ends
     pool.allowCoreThreadTimeOut(true);
     return pool;
   }
@@ -56,8 +62,9 @@ public class RuleEngineClient {
   }
 
   public ValidationResult validate(String dmn) {
-    var messages = call(() -> engine.validate(dmn == null ? "" : dmn));
-    return new ValidationResult(messages.stream().noneMatch(DmnMessage::isError), messages);
+    List<DmnMessage> messages = call(() -> engine.validate(dmn == null ? "" : dmn));
+    boolean valid = messages.stream().noneMatch(DmnMessage::isError);
+    return new ValidationResult(valid, messages);
   }
 
   public DmnResult evaluate(String dmn, Map<String, Object> input) {
@@ -82,12 +89,12 @@ public class RuleEngineClient {
       Thread.currentThread().interrupt();
       throw new RuleEngineException(Errors.ABORTED, ex);
     } catch (ExecutionException ex) {
-      if (ex.getCause() instanceof RuleEngineException known) {
+      Throwable cause = ex.getCause();
+      if (cause instanceof RuleEngineException known) {
         throw known;
       }
-      Throwable cause = ex.getCause();
-      throw new RuleEngineException(Errors.FAILED.formatted(StringUtils.defaultIfBlank(cause.getMessage(), cause.toString())),
-          cause);
+      var reason = StringUtils.defaultIfBlank(cause.getMessage(), cause.toString());
+      throw new RuleEngineException(Errors.FAILED.formatted(reason), cause);
     }
   }
 

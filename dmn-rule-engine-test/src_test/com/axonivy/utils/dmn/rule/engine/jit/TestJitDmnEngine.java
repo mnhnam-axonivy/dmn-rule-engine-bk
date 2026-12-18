@@ -39,9 +39,9 @@ class TestJitDmnEngine {
       100,  Bronze, DE, 0
       """)
   void evaluate_decidesByTheTable(int purchaseAmount, String type, String country, String discount) {
-    var decision = engine
-        .evaluate(discount(), Map.of("purchaseAmount", purchaseAmount, "type", type, "country", country))
-        .decision("discount").orElseThrow();
+    Map<String, Object> input = Map.of("purchaseAmount", purchaseAmount, "type", type, "country", country);
+
+    var decision = engine.evaluate(discount(), input).decision("discount").orElseThrow();
 
     assertThat(decision.succeeded()).as(decision.messages().toString()).isTrue();
     assertThat(decision.result()).hasToString(discount);
@@ -49,9 +49,9 @@ class TestJitDmnEngine {
 
   @Test
   void evaluate_takesOnlyTheInputsOfTheModel() {
-    var decision = engine
-        .evaluate(discount(), Map.of("purchaseAmount", 1200, "type", "Gold", "country", "DE", "discount", 99))
-        .decision("discount").orElseThrow();
+    Map<String, Object> input = Map.of("purchaseAmount", 1200, "type", "Gold", "country", "DE", "discount", 99);
+
+    var decision = engine.evaluate(discount(), input).decision("discount").orElseThrow();
 
     assertThat(decision.succeeded()).isTrue();
     assertThat(decision.result()).hasToString("15");

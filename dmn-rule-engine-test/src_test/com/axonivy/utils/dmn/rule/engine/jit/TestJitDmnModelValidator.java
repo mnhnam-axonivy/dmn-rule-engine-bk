@@ -29,8 +29,9 @@ class TestJitDmnModelValidator {
   @ParameterizedTest
   @MethodSource("com.axonivy.utils.dmn.rule.engine.DmnModels#unreadable")
   void validate_rejectsWithReadableMessage(String dmn, String message) {
-    assertThat(validator.validate(dmn)).filteredOn(DmnMessage::isError).extracting(DmnMessage::message)
-        .anySatisfy(text -> assertThat(text).contains(message).doesNotStartWith("DMN: "));
+    var errors = validator.validate(dmn).stream().filter(DmnMessage::isError).map(DmnMessage::message).toList();
+
+    assertThat(errors).anySatisfy(error -> assertThat(error).contains(message).doesNotStartWith("DMN: "));
   }
 
   @Test

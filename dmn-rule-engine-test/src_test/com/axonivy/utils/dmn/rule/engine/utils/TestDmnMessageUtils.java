@@ -3,7 +3,6 @@ package com.axonivy.utils.dmn.rule.engine.utils;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
-import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -28,13 +27,15 @@ class TestDmnMessageUtils {
   void of_keepsOnlyErrorsAndWarnings(DMNMessage.Severity level, Severity severity) {
     var messages = DmnMessageUtils.of(List.of(message(level)));
 
-    assertThat(messages).extracting(DmnMessage::severity)
-        .containsExactlyElementsOf(Stream.ofNullable(severity).toList());
+    List<Severity> expected = severity == null ? List.of() : List.of(severity);
+    assertThat(messages).extracting(DmnMessage::severity).containsExactlyElementsOf(expected);
   }
 
   @Test
   void of_convertsEachMessageOnce() {
-    var messages = DmnMessageUtils.of(List.of(message(DMNMessage.Severity.ERROR), message(DMNMessage.Severity.ERROR)));
+    var duplicates = List.of(message(DMNMessage.Severity.ERROR), message(DMNMessage.Severity.ERROR));
+
+    var messages = DmnMessageUtils.of(duplicates);
 
     assertThat(messages).containsExactly(new DmnMessage(Severity.ERROR,
         "Required input 'country' not found (DMN id: _discount, The referenced node was not found)",

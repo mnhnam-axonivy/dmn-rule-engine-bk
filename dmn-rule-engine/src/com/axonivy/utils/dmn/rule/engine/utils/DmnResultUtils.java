@@ -1,10 +1,11 @@
 package com.axonivy.utils.dmn.rule.engine.utils;
 
 import java.lang.reflect.Array;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.stream.IntStream;
 
 import org.kie.dmn.api.core.DMNDecisionResult;
 import org.kie.dmn.api.core.DMNResult;
@@ -18,25 +19,31 @@ public final class DmnResultUtils {
 
   public static DmnResult of(DMNResult result) {
     var decisions = result.getDecisionResults().stream().map(DmnResultUtils::decision).toList();
-    return new DmnResult(decisions, DmnMessageUtils.of(result.getMessages()));
+    var messages = DmnMessageUtils.of(result.getMessages());
+    return new DmnResult(decisions, messages);
   }
 
   private static DmnResult.Decision decision(DMNDecisionResult decision) {
-    return new DmnResult.Decision(decision.getDecisionName(), asJson(decision.getResult()),
-        decision.getEvaluationStatus().name(), DmnMessageUtils.of(decision.getMessages()));
+    var result = asJson(decision.getResult());
+    var status = decision.getEvaluationStatus().name();
+    var messages = DmnMessageUtils.of(decision.getMessages());
+    return new DmnResult.Decision(decision.getDecisionName(), result, status, messages);
   }
 
   /** Through JSON, so that e.g. a whole number is an Integer, not a BigDecimal. */
   private static Object asJson(Object result) {
     var stub = MarshallingStubUtils.stubDMNResult(withoutArrays(result), String::valueOf);
-    return stub == null ? null : JsonUtils.fromJson(JsonUtils.toJson(stub), Object.class);
+    if (stub == null) {
+      return null;
+    }
+    var json = JsonUtils.toJson(stub);
+    return JsonUtils.fromJson(json, Object.class);
   }
 
   /** KIE's stub fails on Java arrays, which a decision can return, e.g. from an input of type Any. */
   private static Object withoutArrays(Object value) {
     if (value != null && value.getClass().isArray()) {
-      return IntStream.range(0, Array.getLength(value)).mapToObj(index -> withoutArrays(Array.get(value, index)))
-          .toList();
+      return listOf(value);
     }
     if (value instanceof Map<?, ?> map) {
       var copy = new LinkedHashMap<Object, Object>();
@@ -47,5 +54,13 @@ public final class DmnResultUtils {
       return items.stream().map(DmnResultUtils::withoutArrays).toList();
     }
     return value;
+  }
+
+  private static List<Object> listOf(Object array) {
+    var list = new ArrayList<Object>();
+    for (int index = 0; index < Array.getLength(array); index++) {
+      list.add(withoutArrays(Array.get(array, index)));
+    }
+    return list;
   }
 }

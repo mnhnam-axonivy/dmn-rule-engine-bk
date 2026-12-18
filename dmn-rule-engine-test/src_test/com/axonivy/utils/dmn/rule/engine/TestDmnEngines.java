@@ -40,11 +40,13 @@ class TestDmnEngines {
   @Test
   void client_usesTheJitEngine() {
     var client = RuleEngine.client();
+    Map<String, Object> input = Map.of("purchaseAmount", 1200, "type", "Gold", "country", "DE");
+
+    var decision = client.evaluate(discount(), input).decision("discount").orElseThrow();
 
     assertThat(client.validate(discount()).valid()).isTrue();
     assertThat(client.validate(NO_DMN).valid()).isFalse();
-    assertThat(client.evaluate(discount(), Map.of("purchaseAmount", 1200, "type", "Gold", "country", "DE"))
-        .decision("discount").orElseThrow().result()).hasToString("15");
+    assertThat(decision.result()).hasToString("15");
   }
 
   @ParameterizedTest

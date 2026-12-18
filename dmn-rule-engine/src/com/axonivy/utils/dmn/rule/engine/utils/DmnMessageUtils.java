@@ -39,8 +39,10 @@ public final class DmnMessageUtils {
   }
 
   private static DmnMessage message(DMNMessage message) {
-    return new DmnMessage(severity(message.getLevel()), readable(message.getText()),
-        message.getMessageType() == null ? null : message.getMessageType().name(), message.getSourceId());
+    var severity = severity(message.getLevel());
+    var text = readable(message.getText());
+    var type = message.getMessageType() == null ? null : message.getMessageType().name();
+    return new DmnMessage(severity, text, type, message.getSourceId());
   }
 
   private static Severity severity(Level level) {

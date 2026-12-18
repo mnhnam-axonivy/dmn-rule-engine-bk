@@ -7,8 +7,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.kie.dmn.api.core.DMNContext;
 import org.kie.dmn.api.core.DMNMessage;
 import org.kie.dmn.api.core.DMNModel;
+import org.kie.dmn.api.core.DMNResult;
 import org.kie.dmn.api.core.DMNRuntime;
 import org.kie.dmn.core.internal.utils.DMNRuntimeBuilder;
 import org.kie.dmn.core.internal.utils.DynamicDMNContextBuilder;
@@ -48,10 +50,14 @@ public final class JitDmnEngine implements DmnEngine {
   @Override
   public DmnResult evaluate(String dmn, Map<String, Object> input) {
     return KieClassLoader.run(() -> {
-      Compiled model = compile(dmn == null ? "" : dmn);
-      var context = new DynamicDMNContextBuilder(model.runtime().newContext(), model.model())
-          .populateContextWith(inputsOf(model.model(), input));
-      return DmnResultUtils.of(model.runtime().evaluateAll(model.model(), context));
+      Compiled compiled = compile(dmn == null ? "" : dmn);
+      DMNRuntime runtime = compiled.runtime();
+      DMNModel model = compiled.model();
+
+      Map<String, Object> inputs = inputsOf(model, input);
+      DMNContext context = new DynamicDMNContextBuilder(runtime.newContext(), model).populateContextWith(inputs);
+      DMNResult result = runtime.evaluateAll(model, context);
+      return DmnResultUtils.of(result);
     });
   }
 
@@ -70,17 +76,24 @@ public final class JitDmnEngine implements DmnEngine {
     validator.requireSupported(dmn);
     try {
       var resource = ResourceFactory.newReaderResource(new StringReader(dmn), StandardCharsets.UTF_8.name());
-      DMNRuntime runtime = DMNRuntimeBuilder.fromDefaults().buildConfiguration().fromResources(List.of(resource))
+      var runtimeBuilder = DMNRuntimeBuilder.fromDefaults().buildConfiguration();
+      DMNRuntime runtime = runtimeBuilder.fromResources(List.of(resource))
           .getOrElseThrow(ex -> new IllegalStateException(ex.getMessage(), ex));
       DMNModel model = runtime.getModels().get(0);
       if (model.hasErrors()) {
-        throw new IllegalStateException(model.getMessages(DMNMessage.Severity.ERROR).stream()
-            .map(DMNMessage::getText).collect(Collectors.joining(", ")));
+        throw new IllegalStateException(errorsOf(model));
       }
       return new Compiled(runtime, model);
     } catch (RuntimeException ex) {
-      throw RuleEngineApiException.of(RuleEngineApiException.INVALID_MODEL,
-          Errors.UNREADABLE_MODEL.formatted(DmnMessageUtils.readable(ex.getMessage())), null, ex);
+      var reason = DmnMessageUtils.readable(ex.getMessage());
+      var message = Errors.UNREADABLE_MODEL.formatted(reason);
+      throw RuleEngineApiException.of(RuleEngineApiException.INVALID_MODEL, message, null, ex);
     }
+  }
+
+  private static String errorsOf(DMNModel model) {
+    return model.getMessages(DMNMessage.Severity.ERROR).stream()
+        .map(DMNMessage::getText)
+        .collect(Collectors.joining(", "));
   }
 }
