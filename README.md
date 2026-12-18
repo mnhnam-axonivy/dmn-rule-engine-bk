@@ -77,7 +77,7 @@ Everything is under `com.axonivy.utils.dmn.rule.engine`.
 
 | Package | Content |
 | --- | --- |
-| (root) | `BusinessRuleTask`, the program element; `RuleEngine`, the Java API; `RuleEngineConfig` |
+| (root) | `BusinessRuleTask`, the program element; `RuleEngine`, the Java API; `Constants` |
 | `engine` | The DMN engine: `RuleEngineClient`, `DmnEngine` (a JIT executor), its result, findings and exceptions; in `internal` the client of the engine inside the Ivy Engine |
 | `jit` | `JitDmnEngine`: the JIT executor of Apache KIE |
 | `evaluation` | `Evaluator`: evaluates a stored version |
@@ -86,7 +86,7 @@ Everything is under `com.axonivy.utils.dmn.rule.engine`.
 | `mapping` | Process data and DMN values: types, conversion, fields found by name |
 | `portal` | `RuleManagement`, the bridge to the Portal |
 | `program/internal` | The Business Rule Task: its mask, its configuration (`Conf`), input and result mapping |
-| `utils` | What several packages share: `JsonUtils`, `DmnUtils`, `TypeUtils`, `FieldPathUtils`, `FileCache`, `IvyVar` |
+| `utils` | What several packages share: `JsonUtils`, `DmnUtils`, `TypeUtils`, `FieldPathUtils`, `FileCache` |
 
 ## The DMN engine
 
@@ -97,8 +97,8 @@ engine: external engines are not supported.
 - `Engines` creates the client with `JitDmnEngine.instance()` of the package `jit`, which implements
   `engine.DmnEngine`.
 - `engine.RuleEngineClient`: `validate(dmn)` and `evaluate(dmn, input)`. A call that takes longer than
-  `com.axonivy.utils.dmn.rule.engine.timeoutSeconds` fails with a timeout; a model the engine cannot read is
-  `INVALID_MODEL`.
+  `Constants.TIMEOUT_MILLIS` (10 seconds) fails with a timeout; a model the engine cannot read is `INVALID_MODEL`.
+  The timeout is not configurable; tests set a shorter one with `RuleEngineClient.builder().timeoutMillis(...)`.
 - `JitDmnEngine` does what the Kogito JIT executor does for `/jitdmn/dmnresult` and
   `/jitdmn/validate`, and keeps the compiled files by their content (64), so a version is compiled once. The jar of the
   executor, `jitexecutor-dmn`, is not used: its `META-INF/beans.xml` holds no XML element, and the CDI scan of the Ivy

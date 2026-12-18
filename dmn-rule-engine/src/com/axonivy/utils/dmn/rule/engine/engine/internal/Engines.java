@@ -1,6 +1,5 @@
 package com.axonivy.utils.dmn.rule.engine.engine.internal;
 
-import com.axonivy.utils.dmn.rule.engine.RuleEngineConfig;
 import com.axonivy.utils.dmn.rule.engine.engine.RuleEngineClient;
 import com.axonivy.utils.dmn.rule.engine.jit.JitDmnEngine;
 
@@ -18,8 +17,8 @@ public final class Engines {
 
   private Engines() {}
 
-  public static RuleEngineClient client(RuleEngineConfig config) {
-    var client = RuleEngineClient.builder().engine(JitDmnEngine.instance()).timeout(config.timeout()).build();
+  public static RuleEngineClient client() {
+    var client = RuleEngineClient.builder().engine(JitDmnEngine.instance()).build();
     log();
     return client;
   }

@@ -7,7 +7,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.axonivy.utils.dmn.rule.engine.RuleEngineConfig.Var;
+import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineTimeoutException;
 import com.axonivy.utils.dmn.rule.engine.program.internal.RuleErrors;
 import com.axonivy.utils.dmn.rule.engine.test.Address;
 import com.axonivy.utils.dmn.rule.engine.test.Customer;
@@ -24,7 +24,6 @@ import ch.ivyteam.ivy.bpm.engine.client.BpmClient;
 import ch.ivyteam.ivy.bpm.engine.client.ExecutionResult;
 import ch.ivyteam.ivy.bpm.engine.client.element.BpmProcess;
 import ch.ivyteam.ivy.bpm.exec.client.IvyProcessTest;
-import ch.ivyteam.ivy.environment.AppFixture;
 import ch.ivyteam.ivy.scripting.objects.Date;
 import ch.ivyteam.ivy.scripting.objects.DateTime;
 import ch.ivyteam.ivy.scripting.objects.Time;
@@ -38,10 +37,9 @@ class TestBusinessRuleTask {
   private static final BpmProcess RULE_TEST = BpmProcess.name("RuleTest");
 
   @BeforeEach
-  public void setup(AppFixture fixture) {
+  public void setup() {
     MockDmnEngine.reset();
     TestStore.clear();
-    fixture.var(Var.TIMEOUT_SECONDS, "10");
   }
 
   /** The element reads the inputs from in and maps the result to in. */
@@ -309,21 +307,18 @@ class TestBusinessRuleTask {
     assertThat(MockDmnEngine.calls()).as("nothing to evaluate").isEmpty();
   }
 
+  /** The engine answers as the client does after Constants.TIMEOUT_MILLIS; TestDmnEngines lets a call time out. */
   @Test
-  void timeout_raisesBpmnError(BpmClient client, AppFixture fixture) {
-    fixture.var(Var.TIMEOUT_SECONDS, "1");
+  void timeout_raisesBpmnError(BpmClient client) {
     TestStore.store("mock-slow", "slow:number");
     MockDmnEngine.onEvaluate(call -> {
-      sleep(4000);
-      return MockDmnEngine.results("{\"slow\":1}");
+      throw new RuleEngineTimeoutException("The DMN engine did not answer within 10000 ms.", null);
     });
 
-    long start = System.currentTimeMillis();
     TestData result = run(client, "timeout", sampleData());
-    long duration = System.currentTimeMillis() - start;
 
     assertThat(result.getErrorCode()).isEqualTo(RuleErrors.TIMEOUT);
-    assertThat(duration).as("com.axonivy.utils.dmn.rule.engine.timeoutSeconds is 1 second").isLessThan(3500);
+    assertThat(result.getErrorMessage()).contains("10000 ms");
   }
 
   @Test
@@ -493,13 +488,5 @@ class TestBusinessRuleTask {
     address.setCity(city);
     address.setCountry("CH");
     return address;
-  }
-
-  private static void sleep(long millis) {
-    try {
-      Thread.sleep(millis);
-    } catch (InterruptedException ex) {
-      Thread.currentThread().interrupt();
-    }
   }
 }

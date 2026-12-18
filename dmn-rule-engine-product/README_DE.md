@@ -53,12 +53,6 @@ So ist die Demo aufgebaut:
   Installieren Sie sie neben der Erweiterung Axon Ivy Designer. Damit eine Tabelle aus Ihren Datenklassen entsteht,
   muss der Designer diese mit anderen Erweiterungen teilen.
 
-Diese Variablen von `dmn-rule-engine` können Sie anpassen:
-
-```yaml
-@variables.yaml@
-```
-
 ### 2. DMN-Regel erstellen
 
 1. Klicken Sie in VS Code mit der rechten Maustaste auf eine Datei Ihres Projekts und wählen Sie **Axon Ivy › New ›
@@ -166,7 +160,7 @@ ab.
 
 | BPMN-Fehler | Ursache |
 | --- | --- |
-| `rule:engine:timeout` | Die Engine hat nicht innerhalb von `com.axonivy.utils.dmn.rule.engine.timeoutSeconds` geantwortet. |
+| `rule:engine:timeout` | Die Engine hat nicht innerhalb von 10 Sekunden geantwortet. |
 | `rule:engine:dmn` | Das Modell oder die Entscheidung ist unbekannt, es gibt keine aktive Version, die DMN-Datei ist ungültig oder verwendet einen nicht unterstützten Typ, oder die Auswertung ist fehlgeschlagen. Das Fehlerattribut `ruleEngineCode` enthält die Details, z. B. `NO_ACTIVE_VERSION`. |
 | `rule:engine:mapping` | Es ist keine Entscheidung ausgewählt, es gibt kein Eingabeobjekt, ein Feld fehlt, ein Ergebnis passt nicht in sein Feld, oder ein Typ wird nicht unterstützt. |
 

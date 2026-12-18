@@ -9,7 +9,6 @@ import org.apache.commons.lang3.StringUtils;
 
 import com.axonivy.utils.dmn.rule.engine.BusinessRuleTask;
 import com.axonivy.utils.dmn.rule.engine.RuleEngine;
-import com.axonivy.utils.dmn.rule.engine.RuleEngineConfig;
 import com.axonivy.utils.dmn.rule.engine.dmn.DmnModelInfo;
 import com.axonivy.utils.dmn.rule.engine.dmn.ProjectDmnFiles;
 import com.axonivy.utils.dmn.rule.engine.dmn.UnsupportedTypes;
@@ -68,7 +67,7 @@ public class RuleTaskExecutor {
   }
 
   private void evaluate(RuleSelection selection, ProcessData data) {
-    RuleEngineClient client = RuleEngine.client(RuleEngineConfig.fromVariables());
+    RuleEngineClient client = RuleEngine.client();
     VersionStore store = VersionStore.current();
     registerProjectFile(client, store, selection.model());
     ModelVersion active = store.active(selection.model());

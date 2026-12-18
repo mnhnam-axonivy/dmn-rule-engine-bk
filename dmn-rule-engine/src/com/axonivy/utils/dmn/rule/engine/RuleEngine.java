@@ -38,14 +38,10 @@ public final class RuleEngine {
    * @return the client of the internal JIT executor
    */
   public static RuleEngineClient client() {
-    return client(RuleEngineConfig.fromVariables());
-  }
-
-  public static RuleEngineClient client(RuleEngineConfig config) {
     if (engine != null) {
-      return RuleEngineClient.builder().engine(engine).timeout(config.timeout()).build();
+      return RuleEngineClient.builder().engine(engine).build();
     }
-    return Engines.client(config);
+    return Engines.client();
   }
 
   /** Overrides the engine, e.g. in tests; null restores the application's engine. */

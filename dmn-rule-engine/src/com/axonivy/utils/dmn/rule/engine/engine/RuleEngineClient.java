@@ -1,6 +1,5 @@
 package com.axonivy.utils.dmn.rule.engine.engine;
 
-import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
@@ -12,7 +11,7 @@ import java.util.concurrent.TimeoutException;
 
 import org.apache.commons.lang3.StringUtils;
 
-import com.axonivy.utils.dmn.rule.engine.RuleEngineConfig;
+import com.axonivy.utils.dmn.rule.engine.Constants;
 import com.axonivy.utils.dmn.rule.engine.engine.entity.Message;
 import com.axonivy.utils.dmn.rule.engine.engine.entity.ValidationResult;
 import com.axonivy.utils.dmn.rule.engine.engine.exception.RuleEngineException;
@@ -34,14 +33,14 @@ public class RuleEngineClient {
       .factory());
 
   private final DmnEngine engine;
-  private final Duration timeout;
+  private final long timeoutMillis;
 
   private RuleEngineClient(Builder builder) {
     if (builder.engine == null) {
       throw new IllegalStateException(Errors.NO_ENGINE);
     }
     this.engine = builder.engine;
-    this.timeout = builder.timeout == null ? RuleEngineConfig.DEFAULT_TIMEOUT : builder.timeout;
+    this.timeoutMillis = builder.timeoutMillis;
   }
 
   public static Builder builder() {
@@ -60,10 +59,10 @@ public class RuleEngineClient {
   private <T> T call(Callable<T> call) {
     Future<T> future = CALLS.submit(call);
     try {
-      return future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+      return future.get(timeoutMillis, TimeUnit.MILLISECONDS);
     } catch (TimeoutException ex) {
       future.cancel(true);
-      throw new RuleEngineTimeoutException(Errors.TIMEOUT.formatted(timeout.toMillis()), ex);
+      throw new RuleEngineTimeoutException(Errors.TIMEOUT.formatted(timeoutMillis), ex);
     } catch (InterruptedException ex) {
       future.cancel(true);
       Thread.currentThread().interrupt();
@@ -81,7 +80,7 @@ public class RuleEngineClient {
   public static final class Builder {
 
     private DmnEngine engine;
-    private Duration timeout;
+    private long timeoutMillis = Constants.TIMEOUT_MILLIS;
 
     private Builder() {}
 
@@ -90,8 +89,9 @@ public class RuleEngineClient {
       return this;
     }
 
-    public Builder timeout(Duration timeout) {
-      this.timeout = timeout;
+    /** @param timeoutMillis how long a call may take; {@link Constants#TIMEOUT_MILLIS} if not set */
+    public Builder timeoutMillis(long timeoutMillis) {
+      this.timeoutMillis = timeoutMillis;
       return this;
     }
 
